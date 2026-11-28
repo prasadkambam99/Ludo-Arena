@@ -4,27 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ludo Arena — Multiplayer Video & Voice Meeting</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- PeerJS for Serverless WebRTC Multiplayer, Video & Voice (GitHub Pages Ready) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
 
   <style>
-    :root {
-      --red: #ef4444;
-      --green: #22c55e;
-      --yellow: #eab308;
-      --blue: #3b82f6;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -38,13 +25,10 @@
       overflow-x: hidden;
     }
 
-    .font-display {
-      font-family: 'Outfit', 'Inter', sans-serif;
-    }
+    .font-display { font-family: 'Outfit', 'Inter', sans-serif; }
 
-    /* Glassmorphism panels */
     .glass {
-      background: rgba(15, 23, 42, 0.76);
+      background: rgba(15, 23, 42, 0.78);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(148, 163, 184, 0.16);
@@ -56,19 +40,16 @@
       border: 1px solid rgba(148, 163, 184, 0.14);
     }
 
-    /* Ludo Board Container */
+    /* Ludo Board */
     .board-wrapper {
       width: 100%;
-      max-width: min(94vw, 590px);
+      max-width: min(94vw, 580px);
       aspect-ratio: 1 / 1;
       position: relative;
       border-radius: 18px;
       padding: 6px;
       background: linear-gradient(145deg, #1e293b, #0f172a);
-      box-shadow:
-        0 20px 50px rgba(0, 0, 0, 0.6),
-        0 0 0 1px rgba(255, 255, 255, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
     }
 
     .ludo-grid {
@@ -93,7 +74,6 @@
       user-select: none;
     }
 
-    /* Yard Styling */
     .yard {
       grid-column: span 6;
       grid-row: span 6;
@@ -131,10 +111,7 @@
     .yard-yellow { background: linear-gradient(135deg, #facc15, #eab308); }
     .yard-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
 
-    .yard-active-glow {
-      animation: yardPulse 1.6s ease-in-out infinite;
-    }
-
+    .yard-active-glow { animation: yardPulse 1.6s ease-in-out infinite; }
     @keyframes yardPulse {
       0%, 100% { filter: brightness(1); }
       50% { filter: brightness(1.18); }
@@ -153,7 +130,7 @@
       overflow: hidden;
     }
 
-    /* Token Overlay */
+    /* Tokens */
     .token-layer {
       position: absolute;
       inset: 6px;
@@ -166,9 +143,9 @@
       width: 5.6%;
       height: 5.6%;
       transform: translate(-50%, -50%);
-      transition: left 165ms cubic-bezier(0.25, 0.8, 0.25, 1),
-                  top 165ms cubic-bezier(0.25, 0.8, 0.25, 1),
-                  transform 165ms ease;
+      transition: left 155ms cubic-bezier(0.25, 0.8, 0.25, 1),
+                  top 155ms cubic-bezier(0.25, 0.8, 0.25, 1),
+                  transform 155ms ease;
       pointer-events: auto;
       cursor: default;
       display: flex;
@@ -182,11 +159,7 @@
       height: 100%;
       border-radius: 9999px;
       border: 2.5px solid #ffffff;
-      box-shadow:
-        0 4px 8px rgba(0, 0, 0, 0.45),
-        inset 0 2px 4px rgba(255, 255, 255, 0.55),
-        inset 0 -3px 5px rgba(0, 0, 0, 0.28);
-      position: relative;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.55), inset 0 -3px 5px rgba(0, 0, 0, 0.28);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -197,7 +170,7 @@
       width: 44%;
       height: 44%;
       border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.88);
+      background: rgba(255, 255, 255, 0.9);
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
     }
 
@@ -213,10 +186,7 @@
 
     .token.movable .token-body {
       animation: tokenBounce 0.72s ease-in-out infinite;
-      box-shadow:
-        0 0 0 3px rgba(255, 255, 255, 0.95),
-        0 0 16px 4px rgba(250, 204, 21, 0.85),
-        0 6px 12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.95), 0 0 16px 4px rgba(250, 204, 21, 0.85), 0 6px 12px rgba(0, 0, 0, 0.5);
     }
 
     @keyframes tokenBounce {
@@ -224,22 +194,19 @@
       50% { transform: translateY(-18%) scale(1.14); }
     }
 
-    /* Animated 3D-Styled Dice */
+    /* Dice */
     .dice-box {
       width: 68px;
       height: 68px;
       border-radius: 16px;
       background: linear-gradient(145deg, #ffffff, #e2e8f0);
-      box-shadow:
-        0 10px 25px rgba(0, 0, 0, 0.45),
-        inset 0 2px 3px rgba(255, 255, 255, 0.95),
-        inset 0 -4px 8px rgba(15, 23, 42, 0.18);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45), inset 0 2px 3px rgba(255, 255, 255, 0.95), inset 0 -4px 8px rgba(15, 23, 42, 0.18);
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
       padding: 10px;
       gap: 4px;
-      transition: transform 0.2s ease;
+      user-select: none;
     }
 
     .dice-pip {
@@ -247,41 +214,29 @@
       height: 100%;
       border-radius: 9999px;
       background: #0f172a;
-      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
       opacity: 0;
       transform: scale(0.5);
-      transition: opacity 0.12s ease, transform 0.12s ease;
+      transition: opacity 0.1s ease, transform 0.1s ease;
     }
+    .dice-pip.show { opacity: 1; transform: scale(1); }
 
-    .dice-pip.show {
-      opacity: 1;
-      transform: scale(1);
-    }
-
-    .dice-rolling {
-      animation: diceShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
-    }
-
+    .dice-rolling { animation: diceShake 0.42s ease-in-out infinite; }
     @keyframes diceShake {
-      0% { transform: rotate(0deg) scale(1); }
-      20% { transform: rotate(-16deg) scale(1.08); }
-      40% { transform: rotate(15deg) scale(0.96); }
-      60% { transform: rotate(-12deg) scale(1.08); }
-      80% { transform: rotate(10deg) scale(1.02); }
-      100% { transform: rotate(0deg) scale(1); }
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-16deg) scale(1.08); }
+      50% { transform: rotate(15deg) scale(0.96); }
+      75% { transform: rotate(-10deg) scale(1.06); }
     }
 
-    /* ========================================================= */
-    /* MEETING VIDEO TILES & LAYOUTS                             */
-    /* ========================================================= */
+    /* Video Meeting Tiles & Layouts */
     .video-tile {
       position: relative;
       background: #0f172a;
       border-radius: 14px;
       overflow: hidden;
-      border: 2px solid rgba(148, 163, 184, 0.2);
+      border: 2px solid rgba(148, 163, 184, 0.22);
       aspect-ratio: 4 / 3;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
       cursor: pointer;
     }
 
@@ -291,21 +246,16 @@
       object-fit: cover;
       display: block;
     }
-
-    .video-tile video.mirror {
-      transform: scaleX(-1);
-    }
+    .video-tile video.mirror { transform: scaleX(-1); }
 
     .video-tile.speaking-ring {
       border-color: #22c55e !important;
       box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.55), 0 0 18px rgba(34, 197, 94, 0.65) !important;
     }
-
     .video-tile.turn-active {
       box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.8), 0 0 14px rgba(250, 204, 21, 0.4);
     }
 
-    /* Compact Strip Layout */
     .meeting-grid-compact {
       display: flex;
       gap: 10px;
@@ -318,17 +268,13 @@
       aspect-ratio: 4 / 3;
     }
 
-    /* Docked Side Grid Layout */
     .meeting-grid-dock {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
     }
-    .meeting-grid-dock.single-tile {
-      grid-template-columns: 1fr;
-    }
+    .meeting-grid-dock.single-tile { grid-template-columns: 1fr; }
 
-    /* Spotlight Layout */
     .meeting-grid-spotlight {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -339,19 +285,16 @@
       aspect-ratio: 16 / 10;
     }
 
-    /* Speaking Ring for Player Cards */
     .speaking-ring-card {
       box-shadow: 0 0 0 2.5px #22c55e, 0 0 14px rgba(34, 197, 94, 0.7) !important;
     }
 
-    /* Floating Emoji Reactions */
     @keyframes floatReaction {
       0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; }
       18% { transform: translate(-50%, -14px) scale(1.25); opacity: 1; }
       80% { transform: translate(-50%, -62px) scale(1.05); opacity: 1; }
       100% { transform: translate(-50%, -88px) scale(0.9); opacity: 0; }
     }
-
     .floating-emoji {
       position: absolute;
       left: 50%;
@@ -387,7 +330,7 @@
 </head>
 <body class="antialiased selection:bg-blue-500/30">
 
-  <!-- Toast Notification Container -->
+  <!-- Toast Notification Container (always pointer-events-none so it never blocks clicks) -->
   <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
 
   <!-- ========================================================= -->
@@ -405,7 +348,7 @@
           LUDO ARENA
         </h1>
         <p class="text-slate-400 text-sm sm:text-base mt-2 max-w-xl mx-auto">
-          Host a private room with a 5-letter code, jump into a live video & voice meeting right alongside the board, or play offline with smart AI bots.
+          Host a private room with a 5-letter code, join a live video & voice meeting alongside the board, or play offline with smart AI bots.
         </p>
       </div>
 
@@ -428,7 +371,7 @@
         </div>
       </div>
 
-      <!-- Mode Selector Cards -->
+      <!-- Home Mode Cards -->
       <div id="home-mode-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <!-- Create Room -->
         <div class="glass rounded-2xl p-5 flex flex-col justify-between hover:border-blue-500/50 transition">
@@ -436,10 +379,10 @@
             <div class="w-11 h-11 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-2xl mb-3">📹</div>
             <h2 class="font-display text-xl font-bold text-white">Create Room</h2>
             <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">
-              Host a private online Ludo meeting with a 5-letter room code, shareable link, video + voice call, and optional AI bots.
+              Host a private online Ludo meeting with a 5-character code, shareable invite link, video + voice call, and AI bots.
             </p>
           </div>
-          <button id="btn-create-room" class="btn-primary w-full mt-5 py-3 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2">
+          <button id="btn-create-room" type="button" class="btn-primary w-full mt-5 py-3 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer">
             <span>Create Online Room</span><span>→</span>
           </button>
         </div>
@@ -450,38 +393,37 @@
             <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-2xl mb-3">🔑</div>
             <h2 class="font-display text-xl font-bold text-white">Join Room</h2>
             <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">
-              Enter your friend's room code to join their lobby, test your camera & mic, and play live together.
+              Enter your friend's room code to join their lobby, preview your camera & mic, and play live together.
             </p>
             <div class="mt-3">
-              <input id="join-code-input" type="text" maxlength="6" placeholder="ROOM CODE (e.g. A7K9P)"
+              <input id="join-code-input" type="text" maxlength="8" placeholder="ROOM CODE (e.g. A7K9P)"
                 class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-center font-mono text-base font-bold tracking-[0.22em] uppercase text-emerald-300 placeholder:tracking-normal placeholder:font-sans placeholder:text-xs placeholder:text-slate-500 focus:outline-none focus:border-emerald-500" />
             </div>
           </div>
-          <button id="btn-join-room" class="btn-emerald w-full mt-4 py-3 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2">
+          <button id="btn-join-room" type="button" class="btn-emerald w-full mt-4 py-3 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer">
             <span>Join Room</span><span>→</span>
           </button>
-          <!-- Join Attempt Progress & 1-Click Retry Banner -->
           <div id="join-status-box" class="hidden mt-3 p-2.5 rounded-xl bg-slate-900/85 border border-slate-700/80 text-xs flex flex-col gap-2">
             <div class="flex items-center gap-2">
               <span id="join-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
               <span id="join-status-text" class="text-slate-200 leading-snug">Connecting...</span>
             </div>
-            <button id="btn-retry-join" class="hidden w-full py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-xs transition">
+            <button id="btn-retry-join" type="button" class="hidden w-full py-1.5 rounded-lg bg-emerald-600/90 hover:bg-emerald-500 text-white font-bold text-xs transition cursor-pointer">
               🔄 Retry Joining Room
             </button>
           </div>
         </div>
 
-        <!-- Offline Mode -->
+        <!-- Play Offline -->
         <div class="glass rounded-2xl p-5 flex flex-col justify-between hover:border-amber-500/50 transition">
           <div>
             <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-2xl mb-3">🤖</div>
             <h2 class="font-display text-xl font-bold text-white">Play Offline</h2>
             <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">
-              Play instantly on one device against smart AI bots or pass-and-play locally with friends.
+              Play instantly on one device against smart AI bots or pass-and-play locally with friends—no internet required.
             </p>
           </div>
-          <button id="btn-open-offline" class="w-full mt-5 py-3 rounded-xl font-bold text-sm text-slate-950 bg-gradient-to-r from-amber-400 to-yellow-400 hover:brightness-105 transition shadow-lg shadow-amber-500/20">
+          <button id="btn-open-offline" type="button" class="w-full mt-5 py-3 rounded-xl font-bold text-sm text-slate-950 bg-gradient-to-r from-amber-400 to-yellow-400 hover:brightness-105 transition shadow-lg shadow-amber-500/20 cursor-pointer">
             Configure Offline Match →
           </button>
         </div>
@@ -494,44 +436,43 @@
             <h2 class="font-display text-xl font-bold text-white">Offline Match Setup</h2>
             <p class="text-xs text-slate-400">Choose 2 to 4 active players (Human or AI Bot).</p>
           </div>
-          <button id="btn-back-from-offline" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+          <button id="btn-back-from-offline" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 cursor-pointer">
             ← Back
           </button>
         </div>
         <div id="offline-seats-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"></div>
-        <button id="btn-start-offline" class="btn-emerald w-full py-3.5 rounded-xl font-bold text-base text-white">
+        <button id="btn-start-offline" type="button" class="btn-emerald w-full py-3.5 rounded-xl font-bold text-base text-white cursor-pointer">
           Start Offline Ludo Match 🎲
         </button>
       </div>
 
-      <!-- Online Room Lobby Panel (with Video/Mic Preview & Meeting Grid) -->
+      <!-- Online Room Lobby Panel -->
       <div id="online-lobby-panel" class="hidden glass rounded-2xl p-5 sm:p-6 mt-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-700/60">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-xs uppercase tracking-wider font-bold text-slate-400">Room Code</span>
               <span id="lobby-role-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-blue-500/20 text-blue-300 border border-blue-500/30">Host</span>
-              <!-- Live Connection Status Pill -->
               <span id="lobby-conn-pill" class="conn-status-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-amber-500/15 text-amber-300 border-amber-500/30">
                 <span class="conn-dot w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
                 <span class="conn-label">Registering room...</span>
               </span>
-              <button id="btn-lobby-reconnect" data-conn-action="reconnect" class="conn-reconnect-btn hidden px-2.5 py-0.5 rounded-full bg-red-500/20 hover:bg-red-500/35 border border-red-500/40 text-[10px] font-bold text-red-200 transition">
+              <button id="btn-lobby-reconnect" type="button" data-conn-action="reconnect" class="conn-reconnect-btn hidden px-2.5 py-0.5 rounded-full bg-red-500/20 hover:bg-red-500/35 border border-red-500/40 text-[10px] font-bold text-red-200 transition cursor-pointer">
                 🔄 Reconnect
               </button>
             </div>
             <div class="flex items-center gap-2 mt-1 flex-wrap">
               <span id="lobby-room-code" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-[0.2em] text-white">-----</span>
-              <button id="btn-copy-code" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <button id="btn-copy-code" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
                 📋 Copy Code
               </button>
-              <button id="btn-copy-link" class="px-3 py-1.5 rounded-lg bg-blue-600/25 hover:bg-blue-600/40 border border-blue-500/40 text-xs font-semibold text-blue-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              <button id="btn-copy-link" type="button" class="px-3 py-1.5 rounded-lg bg-blue-600/25 hover:bg-blue-600/40 border border-blue-500/40 text-xs font-semibold text-blue-200 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer">
                 🔗 Copy Invite Link
               </button>
             </div>
           </div>
 
-          <button id="btn-leave-lobby" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-bold text-red-300 transition self-start sm:self-center">
+          <button id="btn-leave-lobby" type="button" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-bold text-red-300 transition self-start sm:self-center cursor-pointer">
             Leave Room
           </button>
         </div>
@@ -547,49 +488,42 @@
                   </div>
                   <div id="lobby-call-status" class="text-[11px] text-slate-400">Preview your camera & mic before starting</div>
                 </div>
-                <button data-media-action="toggle-join" class="media-join-btn px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
+                <button type="button" data-media-action="toggle-join" class="media-join-btn px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition cursor-pointer">
                   📹 Join Call
                 </button>
               </div>
 
-              <!-- Lobby Live Video Grid -->
-              <div id="lobby-video-grid" class="meeting-grid-dock single-tile min-h-[160px] mb-3">
-                <div class="col-span-full flex flex-col items-center justify-center rounded-xl bg-slate-950/60 border border-dashed border-slate-700/80 py-8 px-4 text-center">
-                  <div class="text-3xl mb-1.5">🎥</div>
-                  <div class="text-xs font-semibold text-slate-300">Camera & Mic Off</div>
-                  <div class="text-[11px] text-slate-500 mt-0.5">Click "Join Call" to test your video & talk with players in the lobby.</div>
-                </div>
-              </div>
+              <!-- Mount point for persistent shared video grid in Lobby -->
+              <div id="lobby-video-mount" class="min-h-[160px] mb-3"></div>
 
-              <!-- Lobby Media Controls -->
               <div class="flex items-center justify-center gap-2 flex-wrap">
-                <button data-media-action="toggle-mic" class="media-mic-btn hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">
+                <button type="button" data-media-action="toggle-mic" class="media-mic-btn hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition cursor-pointer">
                   🎤 Mic On
                 </button>
-                <button data-media-action="toggle-cam" class="media-cam-btn hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">
+                <button type="button" data-media-action="toggle-cam" class="media-cam-btn hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition cursor-pointer">
                   📹 Cam On
                 </button>
-                <button data-media-action="toggle-deafen" class="media-deafen-btn hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">
+                <button type="button" data-media-action="toggle-deafen" class="media-deafen-btn hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition cursor-pointer">
                   🔊 Audio On
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- Right: Player Seats & Color Selection -->
+          <!-- Right: Seats & Start Controls -->
           <div class="lg:col-span-6 flex flex-col justify-between gap-4">
             <div>
               <div class="flex items-center justify-between mb-2">
                 <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Players & Color Seats</span>
                 <span class="text-[11px] text-slate-400">Click an open seat to switch color</span>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="lobby-seats-grid"></div>
+              <div id="lobby-seats-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
             </div>
 
             <div>
               <div id="lobby-host-controls" class="flex flex-col gap-2">
                 <p class="text-[11px] text-slate-400">Host can add AI bots to open seats or start once at least 2 seats are filled.</p>
-                <button id="btn-start-online" class="btn-emerald w-full py-3 rounded-xl font-bold text-sm text-white">
+                <button id="btn-start-online" type="button" class="btn-emerald w-full py-3 rounded-xl font-bold text-sm text-white cursor-pointer">
                   Start Match 🚀
                 </button>
               </div>
@@ -607,7 +541,7 @@
   <!-- VIEW 2: ACTIVE GAME SCREEN                                -->
   <!-- ========================================================= -->
   <div id="view-game" class="hidden min-h-screen flex flex-col">
-    <!-- Top Game Navbar + Meeting Controls Toolbar -->
+    <!-- Top Navbar -->
     <header class="glass sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80">
       <div class="flex items-center gap-2 flex-wrap">
         <span class="font-display font-extrabold text-lg bg-gradient-to-r from-red-400 via-amber-300 to-blue-400 bg-clip-text text-transparent">
@@ -615,64 +549,61 @@
         </span>
         <div id="game-room-badge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-xs font-mono font-bold text-blue-300">
           <span id="game-room-code-text">-----</span>
-          <button id="btn-game-copy-code" title="Copy Room Code" class="hover:text-white transition">📋</button>
+          <button id="btn-game-copy-code" type="button" title="Copy Room Code" class="hover:text-white transition cursor-pointer">📋</button>
         </div>
         <span id="game-mode-badge" class="px-2 py-0.5 rounded-md bg-slate-800 text-[11px] font-semibold text-slate-300">Offline</span>
-        <!-- Live Connection Status Pill (Online Game Bar) -->
         <div id="game-conn-wrapper" class="hidden items-center gap-1.5">
           <span id="game-conn-pill" class="conn-status-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border bg-emerald-500/15 text-emerald-300 border-emerald-500/30">
             <span class="conn-dot w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <span class="conn-label">Connected</span>
           </span>
-          <button id="btn-game-reconnect" data-conn-action="reconnect" class="conn-reconnect-btn hidden px-2 py-0.5 rounded-full bg-red-500/20 hover:bg-red-500/35 border border-red-500/40 text-[10px] font-bold text-red-200 transition">
+          <button id="btn-game-reconnect" type="button" data-conn-action="reconnect" class="conn-reconnect-btn hidden px-2 py-0.5 rounded-full bg-red-500/20 hover:bg-red-500/35 border border-red-500/40 text-[10px] font-bold text-red-200 transition cursor-pointer">
             🔄 Reconnect
           </button>
         </div>
       </div>
 
-      <!-- Meeting Controls Toolbar (Online Mode) -->
+      <!-- Meeting Toolbar (Online Mode) -->
       <div id="game-meeting-toolbar" class="hidden items-center gap-1.5 bg-slate-900/85 border border-slate-700/80 rounded-xl px-2 py-1 flex-wrap">
-        <button data-media-action="toggle-join" class="media-join-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white transition">
+        <button type="button" data-media-action="toggle-join" class="media-join-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white transition cursor-pointer">
           📹 Join Call
         </button>
-        <button data-media-action="toggle-mic" class="media-mic-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition">
+        <button type="button" data-media-action="toggle-mic" class="media-mic-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition cursor-pointer">
           🎤 Mic
         </button>
-        <button data-media-action="toggle-cam" class="media-cam-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition">
+        <button type="button" data-media-action="toggle-cam" class="media-cam-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition cursor-pointer">
           📹 Cam
         </button>
-        <button data-media-action="toggle-deafen" class="media-deafen-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition">
+        <button type="button" data-media-action="toggle-deafen" class="media-deafen-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition cursor-pointer">
           🔊 Audio
         </button>
-        <!-- Layout Switcher -->
         <div class="flex items-center bg-slate-950/70 rounded-lg p-0.5 border border-slate-700/60 ml-1">
-          <button data-layout="dock" title="Dock Video Beside Board" class="layout-btn px-2 py-1 rounded text-[10px] font-bold bg-blue-600 text-white">Dock</button>
-          <button data-layout="compact" title="Compact Video Strip Above Board" class="layout-btn px-2 py-1 rounded text-[10px] font-bold text-slate-400 hover:text-white">Strip</button>
-          <button data-layout="spotlight" title="Spotlight Expanded Video" class="layout-btn px-2 py-1 rounded text-[10px] font-bold text-slate-400 hover:text-white">Spotlight</button>
+          <button type="button" data-layout="dock" class="layout-btn px-2 py-1 rounded text-[10px] font-bold bg-blue-600 text-white cursor-pointer">Dock</button>
+          <button type="button" data-layout="compact" class="layout-btn px-2 py-1 rounded text-[10px] font-bold text-slate-400 hover:text-white cursor-pointer">Strip</button>
+          <button type="button" data-layout="spotlight" class="layout-btn px-2 py-1 rounded text-[10px] font-bold text-slate-400 hover:text-white cursor-pointer">Spotlight</button>
         </div>
       </div>
 
-      <!-- Right Controls: SFX + Exit -->
+      <!-- Right Controls -->
       <div class="flex items-center gap-1.5">
-        <button id="btn-toggle-sfx" title="Toggle Sound Effects" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+        <button id="btn-toggle-sfx" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
           🔔 SFX
         </button>
-        <button id="btn-exit-game" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-xs font-bold text-red-300">
+        <button id="btn-exit-game" type="button" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-xs font-bold text-red-300 cursor-pointer">
           Exit
         </button>
       </div>
     </header>
 
-    <!-- Compact Top Video Strip Mount (Used when layout === 'compact') -->
+    <!-- Compact Top Video Strip Mount -->
     <div id="compact-video-mount" class="hidden w-full max-w-7xl mx-auto px-3 sm:px-5 pt-3"></div>
 
     <!-- Main Game Content -->
     <main class="flex-1 w-full max-w-[1380px] mx-auto p-3 sm:p-4 lg:p-5 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-5">
-
-      <!-- Left/Center Column: Player Cards + Board -->
+      <!-- Board Column -->
       <div class="w-full lg:flex-1 flex flex-col items-center">
-        <!-- Top 2 Player Cards (Red & Green) -->
-        <div class="w-full max-w-[min(94vw,590px)] grid grid-cols-2 gap-2.5 mb-2.5">
+        <!-- Top Player Cards (Red & Green) -->
+        <div class="w-full max-w-[min(94vw,580px)] grid grid-cols-2 gap-2.5 mb-2.5">
           <div id="player-card-0" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
           <div id="player-card-1" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
         </div>
@@ -683,17 +614,16 @@
           <div id="token-layer" class="token-layer"></div>
         </div>
 
-        <!-- Bottom 2 Player Cards (Blue bottom-left, Yellow bottom-right) -->
-        <div class="w-full max-w-[min(94vw,590px)] grid grid-cols-2 gap-2.5 mt-2.5">
+        <!-- Bottom Player Cards (Blue bottom-left, Yellow bottom-right) -->
+        <div class="w-full max-w-[min(94vw,580px)] grid grid-cols-2 gap-2.5 mt-2.5">
           <div id="player-card-3" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
           <div id="player-card-2" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
         </div>
       </div>
 
-      <!-- Right Sidebar: Meeting Video Panel + Dice Controls + Chat -->
-      <aside class="w-full max-w-[min(94vw,590px)] lg:w-[370px] xl:w-[410px] flex flex-col gap-4 shrink-0">
-
-        <!-- Meeting Video Panel (Docked / Spotlight Mount) -->
+      <!-- Right Sidebar: Meeting Video + Dice + Chat -->
+      <aside class="w-full max-w-[min(94vw,580px)] lg:w-[370px] xl:w-[410px] flex flex-col gap-4 shrink-0">
+        <!-- Docked / Spotlight Video Panel -->
         <div id="docked-video-panel" class="hidden glass rounded-2xl p-3.5">
           <div class="flex items-center justify-between mb-2.5">
             <div class="flex items-center gap-2">
@@ -705,7 +635,7 @@
           <div id="docked-video-mount"></div>
         </div>
 
-        <!-- Turn & Dice Control Card -->
+        <!-- Turn & Dice Controls -->
         <div class="glass rounded-2xl p-4 flex flex-col items-center text-center">
           <div id="turn-banner" class="w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-bold tracking-wide mb-3.5 bg-slate-800/80 text-slate-200 border border-slate-700/70">
             Waiting for turn...
@@ -732,14 +662,14 @@
             </div>
           </div>
 
-          <button id="btn-roll-dice" class="btn-primary w-full py-3 rounded-xl font-display font-bold text-base text-white tracking-wide">
+          <button id="btn-roll-dice" type="button" class="btn-primary w-full py-3 rounded-xl font-display font-bold text-base text-white tracking-wide cursor-pointer">
             🎲 ROLL DICE
           </button>
 
           <div id="rankings-strip" class="hidden w-full mt-3 pt-3 border-t border-slate-700/60 flex items-center justify-center gap-2 flex-wrap text-xs"></div>
         </div>
 
-        <!-- Room Chat & Quick Reactions -->
+        <!-- Room Chat & Quick Emoji Reactions -->
         <div class="glass rounded-2xl p-3.5 flex flex-col h-64 lg:h-72">
           <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/60">
             <span class="text-xs font-bold uppercase tracking-wider text-slate-300">💬 Room Chat & Reactions</span>
@@ -748,20 +678,19 @@
 
           <div id="chat-messages" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
 
-          <!-- Quick Floating Emoji Bar -->
           <div class="flex items-center justify-between gap-1 my-2 pt-2 border-t border-slate-800">
-            <button data-emoji="🎲" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">🎲</button>
-            <button data-emoji="🔥" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">🔥</button>
-            <button data-emoji="😂" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">😂</button>
-            <button data-emoji="😱" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">😱</button>
-            <button data-emoji="👏" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">👏</button>
-            <button data-emoji="👑" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">👑</button>
+            <button type="button" data-emoji="🎲" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">🎲</button>
+            <button type="button" data-emoji="🔥" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">🔥</button>
+            <button type="button" data-emoji="😂" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">😂</button>
+            <button type="button" data-emoji="😱" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">😱</button>
+            <button type="button" data-emoji="👏" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">👏</button>
+            <button type="button" data-emoji="👑" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">👑</button>
           </div>
 
           <form id="chat-form" class="flex gap-2">
             <input id="chat-input" type="text" maxlength="120" placeholder="Send a message..."
               class="flex-1 bg-slate-900/80 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500" />
-            <button type="submit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition">
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition cursor-pointer">
               Send
             </button>
           </form>
@@ -770,14 +699,12 @@
     </main>
   </div>
 
-  <!-- Shared Persistent Video Grid Element (moved seamlessly between Lobby, Docked, and Compact mounts) -->
+  <!-- Persistent Video Grid Storage (moved cleanly between Lobby, Docked, and Compact mounts) -->
   <div id="video-grid-storage" class="hidden">
-    <div id="shared-video-grid" class="meeting-grid-dock"></div>
+    <div id="shared-video-grid" class="meeting-grid-dock single-tile"></div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL: VICTORY PODIUM                                     -->
-  <!-- ========================================================= -->
+  <!-- Victory Podium Modal -->
   <div id="modal-victory" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border border-amber-400/30 shadow-2xl">
       <div class="text-5xl mb-3">🏆</div>
@@ -785,726 +712,2568 @@
       <p id="victory-subtitle" class="text-slate-300 text-sm mt-1 mb-5">Congratulations to the winners!</p>
       <div id="victory-podium" class="space-y-2.5 mb-6 text-left"></div>
       <div class="flex gap-3">
-        <button id="btn-play-again" class="btn-emerald flex-1 py-3 rounded-xl font-bold text-sm text-white">
+        <button id="btn-play-again" type="button" class="btn-emerald flex-1 py-3 rounded-xl font-bold text-sm text-white cursor-pointer">
           Play Again 🔄
         </button>
-        <button id="btn-victory-home" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-sm text-slate-200 transition">
+        <button id="btn-victory-home" type="button" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-sm text-slate-200 transition cursor-pointer">
           Back to Menu
         </button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL: CONFIRMATION DIALOG                                -->
-  <!-- ========================================================= -->
+  <!-- Confirmation Modal -->
   <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-2xl p-6 max-w-sm w-full text-center">
       <h3 id="confirm-title" class="font-display text-xl font-bold text-white mb-2">Leave Game?</h3>
       <p id="confirm-desc" class="text-slate-400 text-sm mb-5">Are you sure you want to exit the current match?</p>
       <div class="flex gap-3">
-        <button id="btn-confirm-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-200">Cancel</button>
-        <button id="btn-confirm-ok" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white">Leave</button>
+        <button id="btn-confirm-cancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-200 cursor-pointer">Cancel</button>
+        <button id="btn-confirm-ok" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white cursor-pointer">Leave</button>
       </div>
     </div>
   </div>
 
   <script>
-    /*************************************************************************
-     * LUDO ARENA — Complete Single-File Multiplayer Ludo + Video/Voice Meet
-     *************************************************************************/
+    /***************************************************************************
+     * LUDO ARENA — Complete Single-File Multiplayer Ludo + Video/Voice Meeting
+     * Clean, defensive, zero-dependency-conflict architecture for GitHub Pages
+     ***************************************************************************/
+    (function () {
+      'use strict';
 
-    // =========================================================================
-    // 1. CONSTANTS & CLASSIC 15x15 LUDO GEOMETRY
-    // =========================================================================
-    const COLORS = [
-      { id: 0, key: 'red',    name: 'Red',    hex: '#ef4444', bgClass: 'bg-red-500',    borderClass: 'border-red-500',    startIdx: 0  },
-      { id: 1, key: 'green',  name: 'Green',  hex: '#22c55e', bgClass: 'bg-green-500',  borderClass: 'border-green-500',  startIdx: 13 },
-      { id: 2, key: 'yellow', name: 'Yellow', hex: '#eab308', bgClass: 'bg-yellow-500', borderClass: 'border-yellow-500', startIdx: 26 },
-      { id: 3, key: 'blue',   name: 'Blue',   hex: '#3b82f6', bgClass: 'bg-blue-500',   borderClass: 'border-blue-500',   startIdx: 39 }
-    ];
-
-    const MAIN_TRACK = [
-      [6,1], [6,2], [6,3], [6,4], [6,5],
-      [5,6], [4,6], [3,6], [2,6], [1,6], [0,6],
-      [0,7], [0,8],
-      [1,8], [2,8], [3,8], [4,8], [5,8],
-      [6,9], [6,10], [6,11], [6,12], [6,13], [6,14],
-      [7,14], [8,14],
-      [8,13], [8,12], [8,11], [8,10], [8,9],
-      [9,8], [10,8], [11,8], [12,8], [13,8], [14,8],
-      [14,7], [14,6],
-      [13,6], [12,6], [11,6], [10,6], [9,6],
-      [8,5], [8,4], [8,3], [8,2], [8,1], [8,0],
-      [7,0], [6,0]
-    ];
-
-    const SAFE_TRACK_INDICES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
-
-    const HOME_LANES = [
-      [[7,1], [7,2], [7,3], [7,4], [7,5]],
-      [[1,7], [2,7], [3,7], [4,7], [5,7]],
-      [[7,13], [7,12], [7,11], [7,10], [7,9]],
-      [[13,7], [12,7], [11,7], [10,7], [9,7]]
-    ];
-
-    const YARD_SPOTS = [
-      [[1.75, 1.75], [1.75, 3.25], [3.25, 1.75], [3.25, 3.25]],
-      [[1.75, 10.75], [1.75, 12.25], [3.25, 10.75], [3.25, 12.25]],
-      [[10.75, 10.75], [10.75, 12.25], [12.25, 10.75], [12.25, 12.25]],
-      [[10.75, 1.75], [10.75, 3.25], [12.25, 1.75], [12.25, 3.25]]
-    ];
-
-    const FINISH_SPOTS = [
-      [7.0, 6.18],
-      [6.18, 7.0],
-      [7.0, 7.82],
-      [7.82, 7.0]
-    ];
-
-    const DICE_PIPS = {
-      1: [4],
-      2: [2, 6],
-      3: [2, 4, 6],
-      4: [0, 2, 6, 8],
-      5: [0, 2, 4, 6, 8],
-      6: [0, 2, 3, 5, 6, 8]
-    };
-
-    const PEER_PREFIX = 'ludo-meet-';
-    const PEER_CONFIG = {
-      debug: 1,
-      config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' },
-          { urls: 'stun:stun3.l.google.com:19302' },
-          { urls: 'stun:stun4.l.google.com:19302' },
-          { urls: 'stun:stun.cloudflare.com:3478' }
-        ],
-        iceCandidatePoolSize: 10
-      }
-    };
-    const MAX_JOIN_ATTEMPTS = 4;
-    const JOIN_RETRY_DELAY_MS = 1800;
-    const JOIN_ATTEMPT_TIMEOUT_MS = 4500;
-
-    // =========================================================================
-    // 2. WEB AUDIO API SOUND EFFECTS ENGINE
-// ... existing code ... -->
-      // PeerJS Networking
-      peer: null,
-      hostConn: null,
-      guestConns: new Map(),
-
-      // Connection Reliability & Heartbeat State
-      net: {
-        status: 'idle', // 'idle' | 'registering' | 'live' | 'reconnecting' | 'disconnected'
-        roomReady: false,
-        reconnectAttempts: 0,
-        reconnectTimer: null,
-        joinAttempt: 0,
-        joinRetryTimer: null,
-        joinTimeout: null,
-        lastJoinCode: '',
-        heartbeatTimer: null,
-        lastHostActivity: 0,
-        isIntentionalClose: false
-      },
-
-      // Meeting Video + Voice State
-// ... existing code ... -->
-    // =========================================================================
-    // 10. MULTIPLAYER NETWORKING (PeerJS — Serverless for GitHub Pages)
-    // =========================================================================
-    function updateConnectionUI(status, customLabel = null) {
-      app.net.status = status;
-      const isHost = app.isHost;
-
-      const styles = {
-        registering: {
-          pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-          dot: 'bg-amber-400 animate-pulse',
-          label: customLabel || 'Registering room...',
-          showReconnect: false
-        },
-        live: {
-          pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-          dot: 'bg-emerald-400',
-          label: customLabel || (isHost ? 'Room Live' : 'Connected'),
-          showReconnect: false
-        },
-        reconnecting: {
-          pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-          dot: 'bg-amber-400 animate-pulse',
-          label: customLabel || 'Reconnecting...',
-          showReconnect: true
-        },
-        disconnected: {
-          pill: 'bg-red-500/15 text-red-300 border-red-500/30',
-          dot: 'bg-red-400',
-          label: customLabel || 'Disconnected',
-          showReconnect: true
-        }
-      };
-
-      const cfg = styles[status] || styles.disconnected;
-
-      document.querySelectorAll('.conn-status-pill').forEach(pill => {
-        pill.className = `conn-status-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${cfg.pill}`;
-        const dot = pill.querySelector('.conn-dot');
-        const lbl = pill.querySelector('.conn-label');
-        if (dot) dot.className = `conn-dot w-1.5 h-1.5 rounded-full ${cfg.dot}`;
-        if (lbl) lbl.textContent = cfg.label;
-      });
-
-      document.querySelectorAll('.conn-reconnect-btn').forEach(btn => {
-        btn.classList.toggle('hidden', !cfg.showReconnect);
-      });
-
-      // Only enable Copy Code / Copy Invite Link once the room ID is confirmed live
-      const copyDisabled = app.mode === 'online' && app.isHost && !app.net.roomReady;
-      const copyCodeBtn = document.getElementById('btn-copy-code');
-      const copyLinkBtn = document.getElementById('btn-copy-link');
-      if (copyCodeBtn) copyCodeBtn.disabled = copyDisabled;
-      if (copyLinkBtn) copyLinkBtn.disabled = copyDisabled;
-    }
-
-    function setJoinStatusUI(visible, text = '', mode = 'connecting') {
-      const box = document.getElementById('join-status-box');
-      const dot = document.getElementById('join-status-dot');
-      const lbl = document.getElementById('join-status-text');
-      const retryBtn = document.getElementById('btn-retry-join');
-      if (!box) return;
-
-      box.classList.toggle('hidden', !visible);
-      if (!visible) return;
-
-      lbl.textContent = text;
-      if (mode === 'error') {
-        dot.className = 'w-2 h-2 rounded-full bg-red-400 shrink-0';
-        retryBtn.classList.remove('hidden');
-      } else if (mode === 'success') {
-        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-        retryBtn.classList.add('hidden');
-      } else {
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
-        retryBtn.classList.add('hidden');
-      }
-    }
-
-    function startHeartbeat() {
-      stopHeartbeat();
-      app.net.lastHostActivity = Date.now();
-      app.net.heartbeatTimer = setInterval(() => {
-        if (app.mode !== 'online' || app.net.isIntentionalClose) return;
-
-        if (app.isHost) {
-          // Host pings all connected guests to keep NAT/WebRTC data channels warm
-          app.guestConns.forEach((conn) => {
-            if (conn && conn.open) {
-              try { conn.send({ type: 'PING', ts: Date.now() }); } catch (e) {}
-            }
-          });
-          // Verify host signaling connection is still alive
-          if (app.peer && app.peer.disconnected && !app.peer.destroyed) {
-            updateConnectionUI('reconnecting');
-            schedulePeerReconnect();
-          }
-        } else {
-          // Guest pings host and detects stale/silent disconnects
-          if (app.hostConn && app.hostConn.open) {
-            try { app.hostConn.send({ type: 'PING', ts: Date.now() }); } catch (e) {}
-            if (Date.now() - app.net.lastHostActivity > 18000) {
-              updateConnectionUI('reconnecting', 'Checking host...');
-              triggerManualReconnect(true);
-            }
-          } else if (app.view === 'lobby' || app.view === 'game') {
-            updateConnectionUI('reconnecting');
-            schedulePeerReconnect();
-          }
-        }
-      }, 6000);
-    }
-
-    function stopHeartbeat() {
-      if (app.net.heartbeatTimer) {
-        clearInterval(app.net.heartbeatTimer);
-        app.net.heartbeatTimer = null;
-      }
-    }
-
-    function bindHostPeerEvents(peer, isRecreation = false) {
-      peer.on('open', (id) => {
-        app.myPeerId = id;
-        app.net.roomReady = true;
-        app.net.reconnectAttempts = 0;
-        clearTimeout(app.net.reconnectTimer);
-
-        if (!isRecreation) {
-          app.mySeat = 0;
-          app.roomSeats = [
-            { name: app.myName, type: 'human', peerId: id, inCall: false, muted: false, camOn: false },
-            null, null, null
-          ];
-          renderLobbySeats();
-          showToast(`Room ${app.roomCode} is live! Share the code or link.`, 'success');
-        } else {
-          if (app.roomSeats[app.mySeat]) app.roomSeats[app.mySeat].peerId = id;
-          showToast(`Room ${app.roomCode} reconnected!`, 'success');
-        }
-
-        updateConnectionUI('live');
-        startHeartbeat();
-      });
-
-      peer.on('connection', (conn) => {
-        conn.on('data', (data) => handleHostReceivedData(conn, data));
-        conn.on('close', () => handleGuestDisconnected(conn.peer));
-        conn.on('error', () => handleGuestDisconnected(conn.peer));
-      });
-
-      peer.on('call', handleIncomingMediaCall);
-
-      peer.on('disconnected', () => {
-        if (app.net.isIntentionalClose) return;
-        updateConnectionUI('reconnecting');
-        schedulePeerReconnect();
-      });
-
-      peer.on('close', () => {
-        if (app.net.isIntentionalClose) return;
-        updateConnectionUI('disconnected');
-        schedulePeerReconnect();
-      });
-
-      peer.on('error', (err) => {
-        if (app.net.isIntentionalClose) return;
-        if (err.type === 'unavailable-id') {
-          if (!isRecreation && !app.net.roomReady) {
-            showToast('Code collision, generating a fresh code...', 'warn');
-            createOnlineRoom();
-          } else {
-            // Host ID still held briefly on signaling server after tab switch — retry shortly
-            updateConnectionUI('reconnecting');
-            schedulePeerReconnect();
-          }
-        } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'socket-closed') {
-          updateConnectionUI('reconnecting');
-          schedulePeerReconnect();
-        } else {
-          showToast(`Network error: ${err.message || err.type}`, 'error');
-        }
-      });
-    }
-
-    function createOnlineRoom() {
-      if (typeof Peer === 'undefined') {
-        showToast('PeerJS failed to load. Please check your internet connection.', 'error');
-        return;
-      }
-      savePlayerName();
-      cleanupNetwork();
-
-      app.mode = 'online';
-      app.isHost = true;
-      app.net.isIntentionalClose = false;
-      app.net.roomReady = false;
-      app.roomCode = generateRoomCode();
-      const hostPeerId = `${PEER_PREFIX}${app.roomCode}`;
-
-      // Show lobby immediately in "Registering room..." state until PeerJS confirms 'open'
-      app.mySeat = 0;
-      app.roomSeats = [
-        { name: app.myName, type: 'human', peerId: null, inCall: false, muted: false, camOn: false },
-        null, null, null
+      // =======================================================================
+      // 1. CONSTANTS & 15x15 LUDO GEOMETRY
+      // =======================================================================
+      const COLORS = [
+        { id: 0, key: 'red',    name: 'Red',    hex: '#ef4444', bgClass: 'bg-red-500',    borderClass: 'border-red-500',    startIdx: 0  },
+        { id: 1, key: 'green',  name: 'Green',  hex: '#22c55e', bgClass: 'bg-green-500',  borderClass: 'border-green-500',  startIdx: 13 },
+        { id: 2, key: 'yellow', name: 'Yellow', hex: '#eab308', bgClass: 'bg-yellow-500', borderClass: 'border-yellow-500', startIdx: 26 },
+        { id: 3, key: 'blue',   name: 'Blue',   hex: '#3b82f6', bgClass: 'bg-blue-500',   borderClass: 'border-blue-500',   startIdx: 39 }
       ];
-      openOnlineLobbyUI();
-      updateConnectionUI('registering', 'Registering room...');
 
-      app.peer = new Peer(hostPeerId, PEER_CONFIG);
-      bindHostPeerEvents(app.peer, false);
-    }
+      // 52-square clockwise main track [row, col]
+      const MAIN_TRACK = [
+        [6,1], [6,2], [6,3], [6,4], [6,5],
+        [5,6], [4,6], [3,6], [2,6], [1,6], [0,6],
+        [0,7], [0,8],
+        [1,8], [2,8], [3,8], [4,8], [5,8],
+        [6,9], [6,10], [6,11], [6,12], [6,13], [6,14],
+        [7,14], [8,14],
+        [8,13], [8,12], [8,11], [8,10], [8,9],
+        [9,8], [10,8], [11,8], [12,8], [13,8], [14,8],
+        [14,7], [14,6],
+        [13,6], [12,6], [11,6], [10,6], [9,6],
+        [8,5], [8,4], [8,3], [8,2], [8,1], [8,0],
+        [7,0], [6,0]
+      ];
 
-    function joinOnlineRoom(rawCode, isManualRetry = false) {
-      if (typeof Peer === 'undefined') {
-        showToast('PeerJS failed to load. Check your connection.', 'error');
-        return;
-      }
-      // Normalize code: uppercase, strip spaces & non-alphanumeric characters
-      const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-      const joinInput = document.getElementById('join-code-input');
-      if (joinInput) joinInput.value = code;
+      // 8 safe squares (4 colored start squares + 4 star squares)
+      const SAFE_TRACK_INDICES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 
-      if (code.length < 4) {
-        showToast('Please enter a valid 5-character room code.', 'warn');
-        setJoinStatusUI(true, 'Please enter a valid 5-character room code.', 'error');
-        return;
-      }
+      // 5-cell colored home lanes for each color
+      const HOME_LANES = [
+        [[7,1], [7,2], [7,3], [7,4], [7,5]],
+        [[1,7], [2,7], [3,7], [4,7], [5,7]],
+        [[7,13], [7,12], [7,11], [7,10], [7,9]],
+        [[13,7], [12,7], [11,7], [10,7], [9,7]]
+      ];
 
-      savePlayerName();
-      cleanupNetwork();
+      // 4 yard token centers (in 0..15 grid coordinates)
+      const YARD_SPOTS = [
+        [[1.85, 1.85], [1.85, 3.15], [3.15, 1.85], [3.15, 3.15]],
+        [[1.85, 10.85], [1.85, 12.15], [3.15, 10.85], [3.15, 12.15]],
+        [[10.85, 10.85], [10.85, 12.15], [12.15, 10.85], [12.15, 12.15]],
+        [[10.85, 1.85], [10.85, 3.15], [12.15, 1.85], [12.15, 3.15]]
+      ];
 
-      app.mode = 'online';
-      app.isHost = false;
-      app.net.isIntentionalClose = false;
-      app.roomCode = code;
-      app.net.lastJoinCode = code;
-      app.net.joinAttempt = 0;
+      // Center triangle finish anchor spots
+      const FINISH_SPOTS = [
+        [7.0, 6.18],
+        [6.18, 7.0],
+        [7.0, 7.82],
+        [7.82, 7.0]
+      ];
 
-      attemptGuestJoin(code, false);
-    }
+      const DICE_PIPS = {
+        1: [4],
+        2: [2, 6],
+        3: [2, 4, 6],
+        4: [0, 2, 6, 8],
+        5: [0, 2, 4, 6, 8],
+        6: [0, 2, 3, 5, 6, 8]
+      };
 
-    function attemptGuestJoin(code, isRejoin = false) {
-      if (app.net.isIntentionalClose) return;
-      clearTimeout(app.net.joinRetryTimer);
-      clearTimeout(app.net.joinTimeout);
-
-      app.net.joinAttempt += 1;
-      const attempt = app.net.joinAttempt;
-      const targetHostId = `${PEER_PREFIX}${code}`;
-
-      if (!isRejoin) {
-        setJoinStatusUI(true, `Connecting to room ${code}... Attempt ${attempt}/${MAX_JOIN_ATTEMPTS}`, 'connecting');
-      } else {
-        updateConnectionUI('reconnecting', `Reconnecting (${attempt}/${MAX_JOIN_ATTEMPTS})...`);
-      }
-
-      // Clean up any previous failed peer instance before retrying
-      if (app.hostConn) { try { app.hostConn.close(); } catch (e) {} app.hostConn = null; }
-      if (app.peer && !app.peer.destroyed) { try { app.peer.destroy(); } catch (e) {} }
-
-      let attemptSettled = false;
-      const failAttempt = (reason) => {
-        if (attemptSettled || app.net.isIntentionalClose) return;
-        attemptSettled = true;
-        clearTimeout(app.net.joinTimeout);
-
-        if (attempt < MAX_JOIN_ATTEMPTS) {
-          if (!isRejoin) {
-            setJoinStatusUI(true, `Room ${code} not ready yet — retrying (${attempt + 1}/${MAX_JOIN_ATTEMPTS})...`, 'connecting');
-          }
-          app.net.joinRetryTimer = setTimeout(() => attemptGuestJoin(code, isRejoin), JOIN_RETRY_DELAY_MS);
-        } else {
-          if (!isRejoin) {
-            setJoinStatusUI(true, 'Room not found. Ask the host to keep the game tab open, then tap Retry.', 'error');
-            showToast(`Room "${code}" not found after ${MAX_JOIN_ATTEMPTS} attempts.`, 'error');
-          } else {
-            updateConnectionUI('disconnected');
-            showToast('Could not reconnect to host. Tap Reconnect to try again.', 'warn');
-          }
+      const PEER_PREFIX = 'ludoarena-';
+      const PEER_CONFIG = {
+        debug: 1,
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun.cloudflare.com:3478' }
+          ],
+          iceCandidatePoolSize: 10
         }
       };
 
-      app.peer = new Peer(undefined, PEER_CONFIG);
+      const MAX_JOIN_ATTEMPTS = 4;
+      const JOIN_RETRY_DELAY_MS = 1800;
+      const JOIN_ATTEMPT_TIMEOUT_MS = 4500;
 
-      app.net.joinTimeout = setTimeout(() => {
-        failAttempt('timeout');
-      }, JOIN_ATTEMPT_TIMEOUT_MS);
+      // =======================================================================
+      // 2. APPLICATION STATE
+      // =======================================================================
+      const app = {
+        view: 'home', // 'home' | 'offline' | 'lobby' | 'game'
+        mode: 'offline', // 'offline' | 'online'
+        isHost: false,
+        roomCode: '',
+        myPeerId: null,
+        mySeat: 0,
+        myName: 'Player',
+        sfxEnabled: true,
 
-      app.peer.on('open', (id) => {
-        if (attemptSettled) return;
-        app.myPeerId = id;
-        const conn = app.peer.connect(targetHostId, { reliable: true });
-        app.hostConn = conn;
+        // Offline setup seats
+        offlineSeats: [
+          { active: true, type: 'human', name: 'Player 1' },
+          { active: true, type: 'bot',   name: 'Bot Green' },
+          { active: true, type: 'bot',   name: 'Bot Yellow' },
+          { active: true, type: 'bot',   name: 'Bot Blue' }
+        ],
 
-        conn.on('open', () => {
-          if (attemptSettled) return;
-          attemptSettled = true;
-          clearTimeout(app.net.joinTimeout);
-          app.net.joinAttempt = 0;
-          app.net.reconnectAttempts = 0;
-          app.net.lastHostActivity = Date.now();
+        // Online lobby seats (length 4, each null or { name, type, peerId, inCall, muted, camOn })
+        roomSeats: [null, null, null, null],
 
-          conn.send({
-            type: isRejoin ? 'REJOIN' : 'JOIN',
-            name: app.myName,
-            peerId: id,
-            prevSeat: app.mySeat
+        // Active game state
+        game: null,
+        isAnimating: false,
+        aiTimer: null,
+        confirmCallback: null,
+
+        // PeerJS networking
+        peer: null,
+        hostConn: null,
+        guestConns: new Map(),
+
+        net: {
+          status: 'idle', // 'idle' | 'registering' | 'live' | 'reconnecting' | 'disconnected'
+          roomReady: false,
+          reconnectAttempts: 0,
+          reconnectTimer: null,
+          joinAttempt: 0,
+          joinRetryTimer: null,
+          joinTimeout: null,
+          lastJoinCode: '',
+          heartbeatTimer: null,
+          lastHostActivity: 0,
+          isIntentionalClose: false
+        },
+
+        // WebRTC Meeting Video + Voice State
+        media: {
+          inCall: false,
+          localStream: null,
+          muted: false,
+          camOn: false,
+          deafened: false,
+          layout: 'dock', // 'dock' | 'compact' | 'spotlight'
+          spotlightPeerId: null,
+          calls: new Map(),         // peerId -> MediaConnection
+          remoteStreams: new Map(), // peerId -> MediaStream
+          analysers: new Map(),     // peerId -> { analyser, data, source }
+          speakingMap: new Map(),   // peerId -> boolean
+          audioCtx: null,
+          vadRaf: null
+        }
+      };
+
+      // =======================================================================
+      // 3. DOM HELPERS & TOASTS
+      // =======================================================================
+      const $ = (id) => document.getElementById(id);
+
+      function on(id, event, handler) {
+        const el = $(id);
+        if (!el) return;
+        el.addEventListener(event, (e) => {
+          try { handler(e); } catch (err) { console.error(`[LudoArena] Error in #${id}:`, err); }
+        });
+      }
+
+      function onAll(selector, event, handler) {
+        document.querySelectorAll(selector).forEach((el) => {
+          el.addEventListener(event, (e) => {
+            try { handler(e, el); } catch (err) { console.error(`[LudoArena] Error in ${selector}:`, err); }
           });
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, (m) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[m]));
+      }
+
+      function showToast(message, type = 'info') {
+        const container = $('toast-container');
+        if (!container) return;
+        const colors = {
+          info: 'border-blue-500/40 bg-slate-900/95 text-blue-200',
+          success: 'border-emerald-500/40 bg-slate-900/95 text-emerald-200',
+          warn: 'border-amber-500/40 bg-slate-900/95 text-amber-200',
+          error: 'border-red-500/40 bg-slate-900/95 text-red-200'
+        };
+        const icons = { info: 'ℹ️', success: '✅', warn: '⚠️', error: '❌' };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto flex items-center gap-2 px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-semibold backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-6px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function copyToClipboard(text, successMsg) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(successMsg || 'Copied to clipboard!', 'success');
+        } catch (err) {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text)
+              .then(() => showToast(successMsg || 'Copied!', 'success'))
+              .catch(() => showToast('Copy failed. Please copy manually.', 'warn'));
+          }
+        }
+      }
+
+      function openConfirmModal(title, desc, onConfirm) {
+        $('confirm-title').textContent = title;
+        $('confirm-desc').textContent = desc;
+        app.confirmCallback = onConfirm;
+        $('modal-confirm').classList.remove('hidden');
+      }
+
+      function closeConfirmModal() {
+        $('modal-confirm').classList.add('hidden');
+        app.confirmCallback = null;
+      }
+
+      // =======================================================================
+      // 4. WEB AUDIO API SOUND EFFECTS
+      // =======================================================================
+      const SFX = {
+        ctx: null,
+        getCtx() {
+          if (!app.sfxEnabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        tone(freq, duration = 0.1, type = 'sine', vol = 0.12, delay = 0) {
+          const ctx = this.getCtx();
+          if (!ctx) return;
+          try {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+            gain.gain.setValueAtTime(vol, ctx.currentTime + delay);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + delay);
+            osc.stop(ctx.currentTime + delay + duration + 0.02);
+          } catch (e) {}
+        },
+        roll() {
+          for (let i = 0; i < 4; i++) {
+            this.tone(240 + Math.random() * 240, 0.05, 'triangle', 0.09, i * 0.06);
+          }
+        },
+        step() { this.tone(520, 0.065, 'sine', 0.11); },
+        unlock() {
+          this.tone(440, 0.09, 'triangle', 0.13, 0);
+          this.tone(660, 0.14, 'triangle', 0.13, 0.08);
+        },
+        capture() {
+          this.tone(420, 0.1, 'sawtooth', 0.11, 0);
+          this.tone(220, 0.18, 'sawtooth', 0.11, 0.09);
+        },
+        finish() {
+          [523, 659, 784, 1046].forEach((f, idx) => this.tone(f, 0.16, 'triangle', 0.13, idx * 0.08));
+        },
+        victory() {
+          [523, 659, 784, 1046, 784, 1046].forEach((f, idx) => this.tone(f, 0.2, 'triangle', 0.15, idx * 0.1));
+        }
+      };
+
+      // =======================================================================
+      // 5. BOARD RENDERING & TOKEN GEOMETRY
+      // =======================================================================
+      function buildLudoBoard() {
+        const grid = $('ludo-board-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        const trackMap = new Map();
+        MAIN_TRACK.forEach(([r, c], idx) => trackMap.set(`${r},${c}`, idx));
+
+        const homeMap = new Map();
+        HOME_LANES.forEach((lane, colorIdx) => {
+          lane.forEach(([r, c]) => homeMap.set(`${r},${c}`, COLORS[colorIdx].key));
+        });
+
+        const startColorMap = new Map([
+          ['6,1', 'red'], ['1,8', 'green'], ['8,13', 'yellow'], ['13,6', 'blue']
+        ]);
+
+        const starCells = new Set(['2,6', '6,12', '12,8', '8,2']);
+
+        for (let r = 0; r < 15; r++) {
+          for (let c = 0; c < 15; c++) {
+            // 4 Yards (6x6 each)
+            if (r === 0 && c === 0) { grid.appendChild(createYardEl('red', 0)); continue; }
+            if (r === 0 && c === 9) { grid.appendChild(createYardEl('green', 1)); continue; }
+            if (r === 9 && c === 9) { grid.appendChild(createYardEl('yellow', 2)); continue; }
+            if (r === 9 && c === 0) { grid.appendChild(createYardEl('blue', 3)); continue; }
+
+            // Skip cells covered by yards
+            if ((r < 6 && c < 6) || (r < 6 && c >= 9) || (r >= 9 && c >= 9) || (r >= 9 && c < 6)) continue;
+
+            // Center 3x3 Home Triangles
+            if (r === 6 && c === 6) {
+              const center = document.createElement('div');
+              center.className = 'center-home';
+              center.innerHTML = `
+                <svg viewBox="0 0 100 100" class="w-full h-full block">
+                  <polygon points="0,0 50,50 0,100" fill="#ef4444" stroke="#1e293b" stroke-width="1.5" />
+                  <polygon points="0,0 100,0 50,50" fill="#22c55e" stroke="#1e293b" stroke-width="1.5" />
+                  <polygon points="100,0 100,100 50,50" fill="#facc15" stroke="#1e293b" stroke-width="1.5" />
+                  <polygon points="0,100 100,100 50,50" fill="#3b82f6" stroke="#1e293b" stroke-width="1.5" />
+                  <circle cx="50" cy="50" r="14" fill="#ffffff" stroke="#1e293b" stroke-width="2" />
+                  <text x="50" y="55" text-anchor="middle" font-size="14" font-weight="bold">👑</text>
+                </svg>
+              `;
+              grid.appendChild(center);
+              continue;
+            }
+            if (r >= 6 && r <= 8 && c >= 6 && c <= 8) continue;
+
+            // Standard Track / Home Lane Cell
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            const key = `${r},${c}`;
+
+            if (homeMap.has(key)) {
+              cell.classList.add(`path-${homeMap.get(key)}`);
+            } else if (startColorMap.has(key)) {
+              cell.classList.add(`path-${startColorMap.get(key)}`);
+              cell.innerHTML = `<span class="text-white text-[10px] sm:text-xs font-bold drop-shadow">★</span>`;
+            } else if (starCells.has(key)) {
+              cell.classList.add('bg-slate-200');
+              cell.innerHTML = `<span class="text-slate-600 text-[10px] sm:text-xs font-bold">★</span>`;
+            }
+
+            grid.appendChild(cell);
+          }
+        }
+      }
+
+      function createYardEl(colorKey, seatIdx) {
+        const yard = document.createElement('div');
+        yard.id = `yard-${seatIdx}`;
+        yard.className = `yard yard-${colorKey}`;
+        yard.innerHTML = `
+          <div class="yard-inner">
+            <div class="yard-spot yard-${colorKey}"></div>
+            <div class="yard-spot yard-${colorKey}"></div>
+            <div class="yard-spot yard-${colorKey}"></div>
+            <div class="yard-spot yard-${colorKey}"></div>
+          </div>
+        `;
+        return yard;
+      }
+
+      function getTokenGridCoord(seatIdx, tokenIdx, step) {
+        if (step === -1) {
+          const [r, c] = YARD_SPOTS[seatIdx][tokenIdx];
+          return { row: r, col: c, cellKey: `yard-${seatIdx}-${tokenIdx}` };
+        }
+        if (step >= 0 && step <= 50) {
+          const trackIdx = (COLORS[seatIdx].startIdx + step) % 52;
+          const [r, c] = MAIN_TRACK[trackIdx];
+          return { row: r + 0.5, col: c + 0.5, cellKey: `track-${trackIdx}` };
+        }
+        if (step >= 51 && step <= 55) {
+          const [r, c] = HOME_LANES[seatIdx][step - 51];
+          return { row: r + 0.5, col: c + 0.5, cellKey: `home-${seatIdx}-${step - 51}` };
+        }
+        const [r, c] = FINISH_SPOTS[seatIdx];
+        return { row: r + 0.5, col: c + 0.5, cellKey: `finish-${seatIdx}` };
+      }
+
+      function getGlobalTrackIndex(seatIdx, step) {
+        if (step < 0 || step > 50) return -1;
+        return (COLORS[seatIdx].startIdx + step) % 52;
+      }
+
+      function renderTokens(immediate = false) {
+        const layer = $('token-layer');
+        if (!layer || !app.game) return;
+
+        // Group tokens by cellKey so stacked tokens spread nicely
+        const groups = new Map();
+        const coords = [];
+
+        app.game.players.forEach((p, seatIdx) => {
+          if (!p || !p.active) return;
+          p.tokens.forEach((step, tokenIdx) => {
+            const pos = getTokenGridCoord(seatIdx, tokenIdx, step);
+            coords.push({ seatIdx, tokenIdx, step, ...pos });
+            if (!groups.has(pos.cellKey)) groups.set(pos.cellKey, []);
+            groups.get(pos.cellKey).push(`${seatIdx}-${tokenIdx}`);
+          });
+        });
+
+        const canInteract = canLocalPlayerInteract();
+        const movableSet = new Set(
+          canInteract && app.game.phase === 'MOVE' ? app.game.validMoves : []
+        );
+
+        // Keep existing token DOM nodes for smooth CSS transitions
+        const activeIds = new Set();
+
+        coords.forEach(({ seatIdx, tokenIdx, row, col, cellKey }) => {
+          const id = `tok-${seatIdx}-${tokenIdx}`;
+          activeIds.add(id);
+
+          let el = $(id);
+          if (!el) {
+            el = document.createElement('div');
+            el.id = id;
+            el.className = `token token-${COLORS[seatIdx].key}`;
+            el.innerHTML = `<div class="token-body"></div>`;
+            el.addEventListener('click', () => {
+              if (!app.game || app.isAnimating) return;
+              if (app.game.turn === seatIdx && app.game.phase === 'MOVE') {
+                handleTokenClick(seatIdx, tokenIdx);
+              }
+            });
+            layer.appendChild(el);
+          }
+
+          if (immediate) {
+            el.style.transition = 'none';
+          } else {
+            el.style.transition = '';
+          }
+
+          const stack = groups.get(cellKey) || [];
+          const idxInStack = stack.indexOf(`${seatIdx}-${tokenIdx}`);
+          let offsetX = 0;
+          let offsetY = 0;
+          let scale = 1;
+
+          if (stack.length === 2) {
+            offsetX = idxInStack === 0 ? -0.18 : 0.18;
+            scale = 0.84;
+          } else if (stack.length === 3) {
+            const pts = [[-0.18, -0.14], [0.18, -0.14], [0, 0.18]];
+            [offsetX, offsetY] = pts[idxInStack] || [0, 0];
+            scale = 0.78;
+          } else if (stack.length >= 4) {
+            const pts = [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]];
+            [offsetX, offsetY] = pts[idxInStack % 4];
+            scale = 0.72;
+          }
+
+          const leftPct = ((col + offsetX) / 15) * 100;
+          const topPct = ((row + offsetY) / 15) * 100;
+          el.style.left = `${leftPct}%`;
+          el.style.top = `${topPct}%`;
+          el.style.transform = `translate(-50%, -50%) scale(${scale})`;
+
+          const isMovable = app.game.turn === seatIdx && movableSet.has(tokenIdx);
+          el.classList.toggle('movable', isMovable);
+          el.style.zIndex = isMovable ? '45' : (app.game.turn === seatIdx ? '32' : '25');
+        });
+
+        // Remove unused tokens
+        Array.from(layer.children).forEach((child) => {
+          if (!activeIds.has(child.id)) child.remove();
+        });
+
+        if (immediate) {
+          requestAnimationFrame(() => {
+            Array.from(layer.children).forEach((c) => { c.style.transition = ''; });
+          });
+        }
+      }
+
+      // =======================================================================
+      // 6. CORE LUDO RULES ENGINE
+      // =======================================================================
+      function createGameState(playersConfig) {
+        const players = playersConfig.map((cfg, idx) => ({
+          id: idx,
+          active: !!(cfg && cfg.active),
+          name: cfg ? cfg.name : COLORS[idx].name,
+          type: cfg ? cfg.type : 'bot', // 'human' | 'bot'
+          peerId: cfg ? (cfg.peerId || null) : null,
+          tokens: [-1, -1, -1, -1],
+          finished: false
+        }));
+
+        const firstActive = players.findIndex((p) => p.active);
+        return {
+          players,
+          turn: firstActive >= 0 ? firstActive : 0,
+          phase: 'ROLL', // 'ROLL' | 'MOVE' | 'OVER'
+          dice: 1,
+          sixesCount: 0,
+          validMoves: [],
+          rankings: [],
+          lastMessage: `${players[firstActive >= 0 ? firstActive : 0].name}'s turn to roll!`
+        };
+      }
+
+      function computeValidMoves(player, diceVal) {
+        const valid = [];
+        player.tokens.forEach((step, idx) => {
+          if (step === -1) {
+            if (diceVal === 6) valid.push(idx);
+          } else if (step < 56) {
+            if (step + diceVal <= 56) valid.push(idx);
+          }
+        });
+        return valid;
+      }
+
+      function getNextActiveTurn(currentTurn) {
+        for (let offset = 1; offset <= 4; offset++) {
+          const next = (currentTurn + offset) % 4;
+          const p = app.game.players[next];
+          if (p && p.active && !p.finished) return next;
+        }
+        return currentTurn;
+      }
+
+      function canLocalPlayerInteract() {
+        if (!app.game || app.game.phase === 'OVER' || app.isAnimating) return false;
+        const curr = app.game.players[app.game.turn];
+        if (!curr || !curr.active || curr.type !== 'human') return false;
+        if (app.mode === 'offline') return true;
+        return app.game.turn === app.mySeat;
+      }
+
+      function setDiceFace(val) {
+        const pips = DICE_PIPS[val] || DICE_PIPS[1];
+        document.querySelectorAll('#dice-box .dice-pip').forEach((pip) => {
+          const idx = Number(pip.dataset.pip);
+          pip.classList.toggle('show', pips.includes(idx));
+        });
+      }
+
+      function handleRollClick() {
+        if (!canLocalPlayerInteract() || app.game.phase !== 'ROLL') return;
+        if (app.mode === 'online' && !app.isHost) {
+          sendToHost({ type: 'ACTION_ROLL', seat: app.mySeat });
+          return;
+        }
+        executeRoll(app.game.turn);
+      }
+
+      function handleTokenClick(seatIdx, tokenIdx) {
+        if (!canLocalPlayerInteract() || app.game.phase !== 'MOVE') return;
+        if (seatIdx !== app.game.turn || !app.game.validMoves.includes(tokenIdx)) return;
+
+        if (app.mode === 'online' && !app.isHost) {
+          sendToHost({ type: 'ACTION_MOVE', seat: app.mySeat, tokenIdx });
+          return;
+        }
+        executeMove(seatIdx, tokenIdx);
+      }
+
+      function executeRoll(seatIdx) {
+        if (!app.game || app.game.phase !== 'ROLL' || app.game.turn !== seatIdx || app.isAnimating) return;
+
+        const diceVal = Math.floor(Math.random() * 6) + 1;
+        app.isAnimating = true;
+        SFX.roll();
+
+        if (app.mode === 'online' && app.isHost) {
+          broadcastToGuests({ type: 'DICE_ROLL_ANIM', seat: seatIdx, diceVal });
+        }
+
+        animateDiceVisual(diceVal, () => {
+          app.isAnimating = false;
+          if (!app.game) return;
+
+          app.game.dice = diceVal;
+          const player = app.game.players[seatIdx];
+
+          if (diceVal === 6) {
+            app.game.sixesCount += 1;
+            if (app.game.sixesCount >= 3) {
+              app.game.sixesCount = 0;
+              app.game.validMoves = [];
+              app.game.lastMessage = `${player.name} rolled three 6s in a row! Turn forfeited.`;
+              addChatLog(`⚠️ ${app.game.lastMessage}`);
+              app.game.turn = getNextActiveTurn(seatIdx);
+              app.game.phase = 'ROLL';
+              syncAndRefresh();
+              scheduleAITurnIfNeeded();
+              return;
+            }
+          } else {
+            app.game.sixesCount = 0;
+          }
+
+          const valid = computeValidMoves(player, diceVal);
+          app.game.validMoves = valid;
+
+          if (valid.length === 0) {
+            app.game.lastMessage = `${player.name} rolled ${diceVal} — no valid moves.`;
+            app.game.turn = getNextActiveTurn(seatIdx);
+            app.game.phase = 'ROLL';
+            app.game.sixesCount = 0;
+            syncAndRefresh();
+            scheduleAITurnIfNeeded();
+            return;
+          }
+
+          app.game.phase = 'MOVE';
+          app.game.lastMessage = `${player.name} rolled ${diceVal}! Select a glowing token.`;
+          syncAndRefresh();
+
+          if (player.type === 'bot') {
+            clearTimeout(app.aiTimer);
+            app.aiTimer = setTimeout(() => {
+              const chosen = pickBestAIMove(seatIdx, valid, diceVal);
+              executeMove(seatIdx, chosen);
+            }, 520);
+          }
+        });
+      }
+
+      function animateDiceVisual(finalVal, onDone) {
+        const box = $('dice-box');
+        if (box) box.classList.add('dice-rolling');
+        let ticks = 0;
+        const iv = setInterval(() => {
+          setDiceFace(Math.floor(Math.random() * 6) + 1);
+          ticks += 1;
+          if (ticks >= 7) {
+            clearInterval(iv);
+            if (box) box.classList.remove('dice-rolling');
+            setDiceFace(finalVal);
+            if (onDone) onDone();
+          }
+        }, 55);
+      }
+
+      async function executeMove(seatIdx, tokenIdx) {
+        if (!app.game || app.game.phase !== 'MOVE' || app.game.turn !== seatIdx || app.isAnimating) return;
+        if (!app.game.validMoves.includes(tokenIdx)) return;
+
+        app.isAnimating = true;
+        const player = app.game.players[seatIdx];
+        const diceVal = app.game.dice;
+        const startStep = player.tokens[tokenIdx];
+        const targetStep = startStep === -1 ? 0 : startStep + diceVal;
+
+        if (app.mode === 'online' && app.isHost) {
+          broadcastToGuests({ type: 'TOKEN_MOVE_ANIM', seat: seatIdx, tokenIdx, startStep, targetStep });
+        }
+
+        await animateTokenSteps(seatIdx, tokenIdx, startStep, targetStep);
+
+        // Check captures on main track (0..50)
+        let capturedNames = [];
+        if (targetStep >= 0 && targetStep <= 50) {
+          const destTrack = getGlobalTrackIndex(seatIdx, targetStep);
+          if (!SAFE_TRACK_INDICES.has(destTrack)) {
+            app.game.players.forEach((opp, oppIdx) => {
+              if (!opp || !opp.active || oppIdx === seatIdx) return;
+              opp.tokens.forEach((oppStep, oppTokIdx) => {
+                if (oppStep >= 0 && oppStep <= 50 && getGlobalTrackIndex(oppIdx, oppStep) === destTrack) {
+                  opp.tokens[oppTokIdx] = -1;
+                  capturedNames.push(opp.name);
+                }
+              });
+            });
+          }
+        }
+
+        const reachedFinish = targetStep === 56;
+        if (capturedNames.length > 0) {
+          SFX.capture();
+          addChatLog(`💥 ${player.name} captured ${capturedNames[0]}!`);
+        } else if (reachedFinish) {
+          SFX.finish();
+          addChatLog(`🏠 ${player.name} brought a token home!`);
+        }
+
+        // Check if player finished all 4 tokens
+        let playerJustWon = false;
+        if (player.tokens.every((t) => t === 56) && !player.finished) {
+          player.finished = true;
+          app.game.rankings.push(seatIdx);
+          playerJustWon = true;
+          addChatLog(`🏆 ${player.name} finished in #${app.game.rankings.length} place!`);
+        }
+
+        // Check if match is over
+        const activeCount = app.game.players.filter((p) => p && p.active).length;
+        const remaining = app.game.players.filter((p) => p && p.active && !p.finished);
+
+        if (remaining.length <= 1 && activeCount >= 2) {
+          if (remaining.length === 1) app.game.rankings.push(remaining[0].id);
+          app.game.phase = 'OVER';
+          app.game.validMoves = [];
+          app.game.lastMessage = `🏆 ${app.game.players[app.game.rankings[0]].name} wins the match!`;
+          app.isAnimating = false;
+          SFX.victory();
+          syncAndRefresh();
+          showVictoryModal();
+          return;
+        }
+
+        // Extra turn conditions: rolled 6, captured opponent, or reached home finish (unless player already finished all 4)
+        const extraTurn = !playerJustWon && (diceVal === 6 || capturedNames.length > 0 || reachedFinish);
+        if (extraTurn) {
+          app.game.turn = seatIdx;
+          app.game.phase = 'ROLL';
+          app.game.validMoves = [];
+          app.game.lastMessage = capturedNames.length > 0
+            ? `💥 Bonus roll for ${player.name} after capture!`
+            : reachedFinish
+              ? `🏠 Bonus roll for ${player.name} for reaching home!`
+              : `🎲 ${player.name} rolled 6 — bonus roll!`;
+        } else {
+          app.game.turn = getNextActiveTurn(seatIdx);
+          app.game.phase = 'ROLL';
+          app.game.validMoves = [];
+          app.game.sixesCount = 0;
+          app.game.lastMessage = `${app.game.players[app.game.turn].name}'s turn to roll!`;
+        }
+
+        app.isAnimating = false;
+        syncAndRefresh();
+        scheduleAITurnIfNeeded();
+      }
+
+      function animateTokenSteps(seatIdx, tokenIdx, startStep, targetStep) {
+        return new Promise((resolve) => {
+          if (!app.game) { resolve(); return; }
+          const player = app.game.players[seatIdx];
+
+          if (startStep === -1) {
+            player.tokens[tokenIdx] = 0;
+            SFX.unlock();
+            renderTokens(false);
+            setTimeout(resolve, 220);
+            return;
+          }
+
+          let cur = startStep;
+          const stepNext = () => {
+            cur += 1;
+            player.tokens[tokenIdx] = cur;
+            SFX.step();
+            renderTokens(false);
+            if (cur >= targetStep) {
+              setTimeout(resolve, 170);
+            } else {
+              setTimeout(stepNext, 145);
+            }
+          };
+          stepNext();
+        });
+      }
+
+      // Smart AI Heuristic
+      function pickBestAIMove(seatIdx, validMoves, diceVal) {
+        const player = app.game.players[seatIdx];
+        let bestMove = validMoves[0];
+        let bestScore = -9999;
+
+        validMoves.forEach((tokIdx) => {
+          const curStep = player.tokens[tokIdx];
+          const nextStep = curStep === -1 ? 0 : curStep + diceVal;
+          let score = 0;
+
+          if (nextStep === 56) score += 120; // Finish token
+          if (curStep === -1 && diceVal === 6) score += 75; // Unlock from yard
+          if (nextStep >= 51 && curStep < 51) score += 65; // Enter safe home lane
+
+          if (nextStep >= 0 && nextStep <= 50) {
+            const destTrack = getGlobalTrackIndex(seatIdx, nextStep);
+            if (SAFE_TRACK_INDICES.has(destTrack)) score += 35;
+
+            // Check capture opportunity
+            if (!SAFE_TRACK_INDICES.has(destTrack)) {
+              app.game.players.forEach((opp, oppIdx) => {
+                if (!opp || !opp.active || oppIdx === seatIdx) return;
+                opp.tokens.forEach((oppStep) => {
+                  if (oppStep >= 0 && oppStep <= 50 && getGlobalTrackIndex(oppIdx, oppStep) === destTrack) {
+                    score += 110;
+                  }
+                });
+              });
+            }
+          }
+
+          // Slightly prefer advancing tokens further along
+          score += Math.max(0, nextStep) * 0.6 + Math.random() * 4;
+          if (score > bestScore) {
+            bestScore = score;
+            bestMove = tokIdx;
+          }
+        });
+
+        return bestMove;
+      }
+
+      function scheduleAITurnIfNeeded() {
+        clearTimeout(app.aiTimer);
+        if (!app.game || app.game.phase === 'OVER') return;
+        if (app.mode === 'online' && !app.isHost) return;
+
+        const curr = app.game.players[app.game.turn];
+        if (curr && curr.active && curr.type === 'bot' && app.game.phase === 'ROLL') {
+          app.aiTimer = setTimeout(() => {
+            if (app.game && app.game.phase === 'ROLL' && app.game.turn === curr.id) {
+              executeRoll(curr.id);
+            }
+          }, 680);
+        }
+      }
+
+      function syncAndRefresh() {
+        updateGameUI();
+        renderTokens(false);
+        if (app.mode === 'online' && app.isHost) {
+          broadcastToGuests({ type: 'STATE_SYNC', game: app.game });
+        }
+      }
+
+      // =======================================================================
+      // 7. GAME & LOBBY UI RENDERING
+      // =======================================================================
+      function renderOfflineSetup() {
+        const grid = $('offline-seats-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        app.offlineSeats.forEach((seat, idx) => {
+          const c = COLORS[idx];
+          const card = document.createElement('div');
+          card.className = `p-3.5 rounded-xl border ${seat.active ? 'bg-slate-900/80 border-slate-700' : 'bg-slate-950/40 border-slate-800/70 opacity-60'} flex flex-col gap-2.5`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-full ${c.bgClass}"></span>
+                <span class="font-bold text-sm text-white">${c.name}</span>
+              </div>
+              <select data-off-mode="${idx}" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs font-semibold text-slate-200 focus:outline-none">
+                <option value="human" ${seat.active && seat.type === 'human' ? 'selected' : ''}>Human</option>
+                <option value="bot" ${seat.active && seat.type === 'bot' ? 'selected' : ''}>AI Bot</option>
+                <option value="off" ${!seat.active ? 'selected' : ''}>Off</option>
+              </select>
+            </div>
+            <input type="text" maxlength="16" data-off-name="${idx}" value="${escapeHtml(seat.name)}" ${!seat.active ? 'disabled' : ''}
+              class="w-full bg-slate-950/70 border border-slate-700/80 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 disabled:opacity-40" />
+          `;
+          grid.appendChild(card);
+        });
+
+        grid.querySelectorAll('[data-off-mode]').forEach((sel) => {
+          sel.addEventListener('change', (e) => {
+            const idx = Number(sel.dataset.offMode);
+            const val = e.target.value;
+            if (val === 'off') {
+              app.offlineSeats[idx].active = false;
+            } else {
+              app.offlineSeats[idx].active = true;
+              app.offlineSeats[idx].type = val;
+              if (val === 'bot' && app.offlineSeats[idx].name.startsWith('Player')) {
+                app.offlineSeats[idx].name = `Bot ${COLORS[idx].name}`;
+              } else if (val === 'human' && app.offlineSeats[idx].name.startsWith('Bot ')) {
+                app.offlineSeats[idx].name = idx === 0 ? app.myName : `Player ${idx + 1}`;
+              }
+            }
+            renderOfflineSetup();
+          });
+        });
+
+        grid.querySelectorAll('[data-off-name]').forEach((inp) => {
+          inp.addEventListener('input', (e) => {
+            const idx = Number(inp.dataset.offName);
+            app.offlineSeats[idx].name = e.target.value.trim() || COLORS[idx].name;
+          });
+        });
+      }
+
+      function renderLobbySeats() {
+        const grid = $('lobby-seats-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+
+        for (let idx = 0; idx < 4; idx++) {
+          const seat = app.roomSeats[idx];
+          const c = COLORS[idx];
+          const isMe = idx === app.mySeat;
+          const card = document.createElement('div');
+
+          if (seat) {
+            card.className = `p-3 rounded-xl border ${isMe ? 'border-blue-500/70 bg-blue-500/10' : 'border-slate-700/80 bg-slate-900/75'} flex items-center justify-between gap-2`;
+            card.innerHTML = `
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-4 h-4 rounded-full ${c.bgClass} shrink-0 shadow"></span>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">
+                    ${escapeHtml(seat.name)} ${isMe ? '<span class="text-blue-300">(You)</span>' : ''}
+                  </div>
+                  <div class="text-[10px] text-slate-400 flex items-center gap-1.5">
+                    <span>${seat.type === 'bot' ? '🤖 AI Bot' : '👤 Human'}</span>
+                    ${seat.inCall ? '<span class="text-emerald-400">• 📹 In Call</span>' : ''}
+                  </div>
+                </div>
+              </div>
+              ${app.isHost && seat.type === 'bot' ? `<button type="button" data-remove-bot="${idx}" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-[10px] font-bold text-red-300 cursor-pointer">Remove</button>` : ''}
+            `;
+          } else {
+            card.className = 'p-3 rounded-xl border border-dashed border-slate-700/80 bg-slate-950/40 flex items-center justify-between gap-2';
+            card.innerHTML = `
+              <div class="flex items-center gap-2">
+                <span class="w-4 h-4 rounded-full ${c.bgClass} opacity-50"></span>
+                <span class="text-xs font-semibold text-slate-400">${c.name} — Open</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-claim-seat="${idx}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200 cursor-pointer">Switch</button>
+                ${app.isHost ? `<button type="button" data-add-bot="${idx}" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-[10px] font-bold text-amber-300 cursor-pointer">+ Bot</button>` : ''}
+              </div>
+            `;
+          }
+          grid.appendChild(card);
+        }
+
+        // Bind seat actions
+        grid.querySelectorAll('[data-add-bot]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!app.isHost) return;
+            const idx = Number(btn.dataset.addBot);
+            if (!app.roomSeats[idx]) {
+              app.roomSeats[idx] = { name: `Bot ${COLORS[idx].name}`, type: 'bot', peerId: null, inCall: false, muted: false, camOn: false };
+              renderLobbySeats();
+              broadcastLobbySync();
+            }
+          });
+        });
+
+        grid.querySelectorAll('[data-remove-bot]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (!app.isHost) return;
+            const idx = Number(btn.dataset.removeBot);
+            if (app.roomSeats[idx] && app.roomSeats[idx].type === 'bot') {
+              app.roomSeats[idx] = null;
+              renderLobbySeats();
+              broadcastLobbySync();
+            }
+          });
+        });
+
+        grid.querySelectorAll('[data-claim-seat]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const targetIdx = Number(btn.dataset.claimSeat);
+            if (app.isHost) {
+              switchPlayerSeat(app.mySeat, targetIdx);
+            } else {
+              sendToHost({ type: 'SWITCH_SEAT', targetIdx });
+            }
+          });
+        });
+
+        const filledCount = app.roomSeats.filter(Boolean).length;
+        const startBtn = $('btn-start-online');
+        if (startBtn) startBtn.disabled = filledCount < 2;
+      }
+
+      function switchPlayerSeat(fromIdx, toIdx) {
+        if (fromIdx === toIdx || app.roomSeats[toIdx] !== null || !app.roomSeats[fromIdx]) return;
+        const mover = app.roomSeats[fromIdx];
+        app.roomSeats[toIdx] = mover;
+        app.roomSeats[fromIdx] = null;
+        if (mover.peerId === app.myPeerId) app.mySeat = toIdx;
+        else {
+          const conn = app.guestConns.get(mover.peerId);
+          if (conn && conn.open) conn.send({ type: 'SEAT_ASSIGNED', seatIdx: toIdx });
+        }
+        renderLobbySeats();
+        broadcastLobbySync();
+        refreshVideoTilesMeta();
+      }
+
+      function updateGameUI() {
+        if (!app.game) return;
+        const currPlayer = app.game.players[app.game.turn];
+        const currColor = COLORS[app.game.turn];
+
+        // Update 4 Player Cards & Yard Glow
+        for (let i = 0; i < 4; i++) {
+          const card = $(`player-card-${i}`);
+          const yard = $(`yard-${i}`);
+          const p = app.game.players[i];
+          const c = COLORS[i];
+          const isTurn = app.game.turn === i && app.game.phase !== 'OVER';
+          const isSpeaking = p && p.peerId && app.media.speakingMap.get(p.peerId);
+
+          if (yard) yard.classList.toggle('yard-active-glow', isTurn);
+          if (!card) continue;
+
+          if (!p || !p.active) {
+            card.className = 'glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 opacity-35';
+            card.innerHTML = `<div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full ${c.bgClass}"></span><span class="text-xs text-slate-400">Empty</span></div>`;
+            continue;
+          }
+
+          const homeCount = p.tokens.filter((t) => t === 56).length;
+          const rankIdx = app.game.rankings.indexOf(i);
+          const isMe = app.mode === 'online' && i === app.mySeat;
+
+          card.className = `glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all ${isTurn ? `ring-2 ${c.borderClass} bg-slate-800/90` : ''} ${isSpeaking ? 'speaking-ring-card' : ''}`;
+          card.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-3.5 h-3.5 rounded-full ${c.bgClass} shrink-0 ${isTurn ? 'animate-pulse' : ''}"></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">
+                  ${escapeHtml(p.name)} ${isMe ? '<span class="text-blue-300">(You)</span>' : ''}
+                </div>
+                <div class="text-[10px] text-slate-400">
+                  ${rankIdx !== -1 ? `🏆 #${rankIdx + 1} Finished` : `${p.type === 'bot' ? '🤖 Bot' : '👤 Player'} • ${homeCount}/4 Home`}
+                </div>
+              </div>
+            </div>
+            ${isTurn ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0">Turn</span>` : ''}
+          `;
+        }
+
+        // Turn Banner
+        const banner = $('turn-banner');
+        if (banner) {
+          banner.textContent = app.game.lastMessage || `${currPlayer.name}'s Turn`;
+          banner.style.borderColor = currColor.hex;
+        }
+
+        // Dice & Roll Button
+        setDiceFace(app.game.dice);
+        const canRoll = canLocalPlayerInteract() && app.game.phase === 'ROLL';
+        const rollBtn = $('btn-roll-dice');
+        const statusTitle = $('dice-status-title');
+        const statusSub = $('dice-status-sub');
+
+        if (rollBtn) rollBtn.disabled = !canRoll;
+        if (statusTitle && statusSub) {
+          if (app.game.phase === 'OVER') {
+            statusTitle.textContent = 'Match Over';
+            statusSub.textContent = 'Check the podium for final standings.';
+          } else if (canRoll) {
+            statusTitle.textContent = 'Your Turn!';
+            statusSub.textContent = 'Click Roll Dice or press Spacebar.';
+          } else if (canLocalPlayerInteract() && app.game.phase === 'MOVE') {
+            statusTitle.textContent = `Rolled ${app.game.dice}!`;
+            statusSub.textContent = 'Click any glowing token to move.';
+          } else {
+            statusTitle.textContent = `${currPlayer.name}'s Turn`;
+            statusSub.textContent = app.game.phase === 'ROLL' ? 'Waiting for dice roll...' : 'Choosing a token...';
+          }
+        }
+
+        // Rankings Strip
+        const strip = $('rankings-strip');
+        if (strip) {
+          if (app.game.rankings.length > 0) {
+            strip.classList.remove('hidden');
+            strip.innerHTML = app.game.rankings.map((seatIdx, rIdx) => {
+              const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+              return `<span class="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 font-semibold text-slate-200">${medals[rIdx]} ${escapeHtml(app.game.players[seatIdx].name)}</span>`;
+            }).join('');
+          } else {
+            strip.classList.add('hidden');
+          }
+        }
+
+        refreshVideoTilesMeta();
+      }
+
+      function showVictoryModal() {
+        if (!app.game) return;
+        const podium = $('victory-podium');
+        const medals = ['🥇 1st Place', '🥈 2nd Place', '🥉 3rd Place', '4️⃣ 4th Place'];
+        podium.innerHTML = app.game.rankings.map((seatIdx, idx) => {
+          const p = app.game.players[seatIdx];
+          const c = COLORS[seatIdx];
+          return `
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-slate-700/70">
+              <div class="flex items-center gap-2.5">
+                <span class="w-3.5 h-3.5 rounded-full ${c.bgClass}"></span>
+                <span class="font-bold text-sm text-white">${escapeHtml(p.name)}</span>
+              </div>
+              <span class="text-xs font-bold text-amber-300">${medals[idx] || `#${idx + 1}`}</span>
+            </div>
+          `;
+        }).join('');
+
+        $('victory-subtitle').textContent = `${app.game.players[app.game.rankings[0]].name} claimed the Ludo Arena crown!`;
+        const playAgainBtn = $('btn-play-again');
+        if (playAgainBtn) {
+          playAgainBtn.classList.toggle('hidden', app.mode === 'online' && !app.isHost);
+        }
+        $('modal-victory').classList.remove('hidden');
+      }
+
+      function addChatMessage(senderName, text, seatIdx = -1) {
+        const box = $('chat-messages');
+        if (!box) return;
+        const row = document.createElement('div');
+        const dot = seatIdx >= 0 && COLORS[seatIdx]
+          ? `<span class="inline-block w-2 h-2 rounded-full ${COLORS[seatIdx].bgClass} mr-1.5"></span>`
+          : '';
+        row.className = 'px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800/80 break-words';
+        row.innerHTML = `${dot}<span class="font-bold text-slate-200">${escapeHtml(senderName)}:</span> <span class="text-slate-300">${escapeHtml(text)}</span>`;
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function addChatLog(text) {
+        const box = $('chat-messages');
+        if (!box) return;
+        const row = document.createElement('div');
+        row.className = 'px-2 py-1 text-[11px] text-slate-400 italic';
+        row.textContent = text;
+        box.appendChild(row);
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function spawnFloatingEmoji(emoji, senderPeerId = null) {
+        let hostEl = null;
+        if (senderPeerId) {
+          hostEl = document.querySelector(`.video-tile[data-peer-id="${CSS.escape(senderPeerId)}"]`);
+        }
+        if (!hostEl) hostEl = $('board-wrapper');
+        if (!hostEl) return;
+
+        const el = document.createElement('div');
+        el.className = 'floating-emoji';
+        el.textContent = emoji;
+        hostEl.appendChild(el);
+        setTimeout(() => el.remove(), 1950);
+      }
+
+      // =======================================================================
+      // 8. VIEW NAVIGATION
+      // =======================================================================
+      function showHomeCards() {
+        app.view = 'home';
+        $('view-home').classList.remove('hidden');
+        $('view-game').classList.add('hidden');
+        $('home-mode-cards').classList.remove('hidden');
+        $('offline-setup-panel').classList.add('hidden');
+        $('online-lobby-panel').classList.add('hidden');
+        $('modal-victory').classList.add('hidden');
+        moveSharedVideoGrid('storage');
+      }
+
+      function showOfflineSetup() {
+        app.view = 'offline';
+        savePlayerName();
+        app.offlineSeats[0].name = app.myName;
+        $('home-mode-cards').classList.add('hidden');
+        $('offline-setup-panel').classList.remove('hidden');
+        $('online-lobby-panel').classList.add('hidden');
+        renderOfflineSetup();
+      }
+
+      function openOnlineLobbyUI() {
+        app.view = 'lobby';
+        $('view-home').classList.remove('hidden');
+        $('view-game').classList.add('hidden');
+        $('home-mode-cards').classList.add('hidden');
+        $('offline-setup-panel').classList.add('hidden');
+        $('online-lobby-panel').classList.remove('hidden');
+        $('modal-victory').classList.add('hidden');
+
+        $('lobby-room-code').textContent = app.roomCode;
+        $('lobby-role-badge').textContent = app.isHost ? 'Host' : 'Guest';
+        $('lobby-host-controls').classList.toggle('hidden', !app.isHost);
+        $('lobby-guest-waiting').classList.toggle('hidden', app.isHost);
+
+        moveSharedVideoGrid('lobby');
+        renderLobbySeats();
+        updateMediaControlsUI();
+      }
+
+      function enterGameScreen() {
+        app.view = 'game';
+        $('view-home').classList.add('hidden');
+        $('view-game').classList.remove('hidden');
+        $('modal-victory').classList.add('hidden');
+
+        const isOnline = app.mode === 'online';
+        $('game-room-badge').classList.toggle('hidden', !isOnline);
+        $('game-room-badge').classList.toggle('flex', isOnline);
+        $('game-room-code-text').textContent = app.roomCode;
+        $('game-mode-badge').textContent = isOnline ? (app.isHost ? 'Online Host' : 'Online') : 'Offline';
+        $('game-meeting-toolbar').classList.toggle('hidden', !isOnline);
+        $('game-meeting-toolbar').classList.toggle('flex', isOnline);
+        $('game-conn-wrapper').classList.toggle('hidden', !isOnline);
+        $('game-conn-wrapper').classList.toggle('flex', isOnline);
+        $('online-count-badge').textContent = isOnline ? `Room ${app.roomCode}` : 'Local Match';
+
+        if (isOnline) {
+          updateConnectionUI(app.net.status === 'idle' ? 'live' : app.net.status);
+          applyMeetingLayout(app.media.layout);
+        } else {
+          $('docked-video-panel').classList.add('hidden');
+          $('compact-video-mount').classList.add('hidden');
+        }
+
+        $('chat-messages').innerHTML = '';
+        addChatLog('🎲 Match started! Good luck everyone.');
+        buildLudoBoard();
+        updateGameUI();
+        renderTokens(true);
+        scheduleAITurnIfNeeded();
+      }
+
+      function startOfflineMatch() {
+        const activeCount = app.offlineSeats.filter((s) => s.active).length;
+        if (activeCount < 2) {
+          showToast('Select at least 2 active players to start.', 'warn');
+          return;
+        }
+        cleanupNetwork();
+        app.mode = 'offline';
+        app.isHost = true;
+        app.game = createGameState(app.offlineSeats);
+        enterGameScreen();
+      }
+
+      function startOnlineMatch() {
+        if (!app.isHost) return;
+        const activeCount = app.roomSeats.filter(Boolean).length;
+        if (activeCount < 2) {
+          showToast('Need at least 2 players (or add AI bots) to start.', 'warn');
+          return;
+        }
+        const cfg = app.roomSeats.map((s, idx) => s ? {
+          active: true, name: s.name, type: s.type, peerId: s.peerId
+        } : { active: false, name: COLORS[idx].name, type: 'bot', peerId: null });
+
+        app.game = createGameState(cfg);
+        broadcastToGuests({ type: 'START_GAME', game: app.game });
+        enterGameScreen();
+      }
+
+      // =======================================================================
+      // 9. PEERJS MULTIPLAYER + CONNECTION RELIABILITY (AUTO-RECONNECT & RETRY)
+      // =======================================================================
+      function generateRoomCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let out = '';
+        for (let i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        return out;
+      }
+
+      function updateConnectionUI(status, customLabel = null) {
+        app.net.status = status;
+        const styles = {
+          registering: {
+            pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+            dot: 'bg-amber-400 animate-pulse',
+            label: customLabel || 'Registering room...',
+            showReconnect: false
+          },
+          live: {
+            pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+            dot: 'bg-emerald-400',
+            label: customLabel || (app.isHost ? 'Room Live' : 'Connected'),
+            showReconnect: false
+          },
+          reconnecting: {
+            pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+            dot: 'bg-amber-400 animate-pulse',
+            label: customLabel || 'Reconnecting...',
+            showReconnect: true
+          },
+          disconnected: {
+            pill: 'bg-red-500/15 text-red-300 border-red-500/30',
+            dot: 'bg-red-400',
+            label: customLabel || 'Disconnected',
+            showReconnect: true
+          }
+        };
+
+        const cfg = styles[status] || styles.disconnected;
+        document.querySelectorAll('.conn-status-pill').forEach((pill) => {
+          pill.className = `conn-status-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${cfg.pill}`;
+          const dot = pill.querySelector('.conn-dot');
+          const lbl = pill.querySelector('.conn-label');
+          if (dot) dot.className = `conn-dot w-1.5 h-1.5 rounded-full ${cfg.dot}`;
+          if (lbl) lbl.textContent = cfg.label;
+        });
+
+        document.querySelectorAll('.conn-reconnect-btn').forEach((btn) => {
+          btn.classList.toggle('hidden', !cfg.showReconnect);
+        });
+
+        const copyDisabled = app.mode === 'online' && app.isHost && !app.net.roomReady;
+        const copyCodeBtn = $('btn-copy-code');
+        const copyLinkBtn = $('btn-copy-link');
+        if (copyCodeBtn) copyCodeBtn.disabled = copyDisabled;
+        if (copyLinkBtn) copyLinkBtn.disabled = copyDisabled;
+      }
+
+      function setJoinStatusUI(visible, text = '', mode = 'connecting') {
+        const box = $('join-status-box');
+        const dot = $('join-status-dot');
+        const lbl = $('join-status-text');
+        const retryBtn = $('btn-retry-join');
+        if (!box) return;
+
+        box.classList.toggle('hidden', !visible);
+        if (!visible) return;
+        lbl.textContent = text;
+        if (mode === 'error') {
+          dot.className = 'w-2 h-2 rounded-full bg-red-400 shrink-0';
+          retryBtn.classList.remove('hidden');
+        } else if (mode === 'success') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+          retryBtn.classList.add('hidden');
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+          retryBtn.classList.add('hidden');
+        }
+      }
+
+      function startHeartbeat() {
+        stopHeartbeat();
+        app.net.lastHostActivity = Date.now();
+        app.net.heartbeatTimer = setInterval(() => {
+          if (app.mode !== 'online' || app.net.isIntentionalClose) return;
+          if (app.isHost) {
+            app.guestConns.forEach((conn) => {
+              if (conn && conn.open) {
+                try { conn.send({ type: 'PING', ts: Date.now() }); } catch (e) {}
+              }
+            });
+            if (app.peer && app.peer.disconnected && !app.peer.destroyed) {
+              updateConnectionUI('reconnecting');
+              schedulePeerReconnect();
+            }
+          } else {
+            if (app.hostConn && app.hostConn.open) {
+              try { app.hostConn.send({ type: 'PING', ts: Date.now() }); } catch (e) {}
+              if (Date.now() - app.net.lastHostActivity > 18000) {
+                updateConnectionUI('reconnecting', 'Checking host...');
+                triggerManualReconnect(true);
+              }
+            } else if (app.view === 'lobby' || app.view === 'game') {
+              updateConnectionUI('reconnecting');
+              schedulePeerReconnect();
+            }
+          }
+        }, 6000);
+      }
+
+      function stopHeartbeat() {
+        if (app.net.heartbeatTimer) {
+          clearInterval(app.net.heartbeatTimer);
+          app.net.heartbeatTimer = null;
+        }
+      }
+
+      function bindHostPeerEvents(peer, isRecreation = false) {
+        peer.on('open', (id) => {
+          app.myPeerId = id;
+          app.net.roomReady = true;
+          app.net.reconnectAttempts = 0;
+          clearTimeout(app.net.reconnectTimer);
+
+          if (!isRecreation) {
+            app.mySeat = 0;
+            app.roomSeats[0] = {
+              name: app.myName, type: 'human', peerId: id,
+              inCall: app.media.inCall, muted: app.media.muted, camOn: app.media.camOn
+            };
+            renderLobbySeats();
+            showToast(`Room ${app.roomCode} is live! Share the code or invite link.`, 'success');
+          } else {
+            if (app.roomSeats[app.mySeat]) app.roomSeats[app.mySeat].peerId = id;
+            showToast(`Room ${app.roomCode} reconnected!`, 'success');
+          }
+          updateConnectionUI('live');
           startHeartbeat();
         });
 
-        conn.on('data', (data) => {
-          app.net.lastHostActivity = Date.now();
-          handleGuestReceivedData(data);
+        peer.on('connection', (conn) => {
+          conn.on('data', (data) => handleHostReceivedData(conn, data));
+          conn.on('close', () => handleGuestDisconnected(conn.peer));
+          conn.on('error', () => handleGuestDisconnected(conn.peer));
         });
 
-        conn.on('close', () => {
+        peer.on('call', handleIncomingMediaCall);
+
+        peer.on('disconnected', () => {
+          if (app.net.isIntentionalClose) return;
+          updateConnectionUI('reconnecting');
+          schedulePeerReconnect();
+        });
+
+        peer.on('close', () => {
+          if (app.net.isIntentionalClose) return;
+          updateConnectionUI('disconnected');
+          schedulePeerReconnect();
+        });
+
+        peer.on('error', (err) => {
+          if (app.net.isIntentionalClose) return;
+          if (err.type === 'unavailable-id') {
+            if (!isRecreation && !app.net.roomReady) {
+              showToast('Code in use, generating a fresh room code...', 'warn');
+              createOnlineRoom();
+            } else {
+              updateConnectionUI('reconnecting');
+              schedulePeerReconnect();
+            }
+          } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) {
+            updateConnectionUI('reconnecting');
+            schedulePeerReconnect();
+          } else {
+            showToast(`Network error: ${err.message || err.type}`, 'error');
+          }
+        });
+      }
+
+      function createOnlineRoom() {
+        if (typeof Peer === 'undefined') {
+          showToast('PeerJS library could not load. Check your internet connection.', 'error');
+          return;
+        }
+        savePlayerName();
+        cleanupNetwork();
+
+        app.mode = 'online';
+        app.isHost = true;
+        app.net.isIntentionalClose = false;
+        app.net.roomReady = false;
+        app.roomCode = generateRoomCode();
+
+        app.mySeat = 0;
+        app.roomSeats = [
+          { name: app.myName, type: 'human', peerId: null, inCall: false, muted: false, camOn: false },
+          null, null, null
+        ];
+        openOnlineLobbyUI();
+        updateConnectionUI('registering', 'Registering room...');
+
+        app.peer = new Peer(`${PEER_PREFIX}${app.roomCode}`, PEER_CONFIG);
+        bindHostPeerEvents(app.peer, false);
+      }
+
+      function joinOnlineRoom(rawCode) {
+        if (typeof Peer === 'undefined') {
+          showToast('PeerJS library could not load. Check your connection.', 'error');
+          return;
+        }
+        const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const inp = $('join-code-input');
+        if (inp) inp.value = code;
+
+        if (code.length < 4) {
+          showToast('Enter a valid 5-character room code.', 'warn');
+          setJoinStatusUI(true, 'Please enter a valid 5-character room code.', 'error');
+          return;
+        }
+
+        savePlayerName();
+        cleanupNetwork();
+
+        app.mode = 'online';
+        app.isHost = false;
+        app.net.isIntentionalClose = false;
+        app.roomCode = code;
+        app.net.lastJoinCode = code;
+        app.net.joinAttempt = 0;
+
+        attemptGuestJoin(code, false);
+      }
+
+      function attemptGuestJoin(code, isRejoin = false) {
+        if (app.net.isIntentionalClose) return;
+        clearTimeout(app.net.joinRetryTimer);
+        clearTimeout(app.net.joinTimeout);
+
+        app.net.joinAttempt += 1;
+        const attempt = app.net.joinAttempt;
+        const targetHostId = `${PEER_PREFIX}${code}`;
+
+        if (!isRejoin) {
+          setJoinStatusUI(true, `Connecting to ${code}... (Attempt ${attempt}/${MAX_JOIN_ATTEMPTS})`, 'connecting');
+        } else {
+          updateConnectionUI('reconnecting', `Reconnecting (${attempt}/${MAX_JOIN_ATTEMPTS})...`);
+        }
+
+        if (app.hostConn) { try { app.hostConn.close(); } catch (e) {} app.hostConn = null; }
+        if (app.peer && !app.peer.destroyed) { try { app.peer.destroy(); } catch (e) {} }
+
+        let settled = false;
+        const failAttempt = () => {
+          if (settled || app.net.isIntentionalClose) return;
+          settled = true;
+          clearTimeout(app.net.joinTimeout);
+
+          if (attempt < MAX_JOIN_ATTEMPTS) {
+            if (!isRejoin) {
+              setJoinStatusUI(true, `Room ${code} not ready yet — retrying (${attempt + 1}/${MAX_JOIN_ATTEMPTS})...`, 'connecting');
+            }
+            app.net.joinRetryTimer = setTimeout(() => attemptGuestJoin(code, isRejoin), JOIN_RETRY_DELAY_MS);
+          } else {
+            if (!isRejoin) {
+              setJoinStatusUI(true, 'Room not found. Ask the host to keep the game tab open, then tap Retry.', 'error');
+              showToast(`Room "${code}" not found after ${MAX_JOIN_ATTEMPTS} attempts.`, 'error');
+            } else {
+              updateConnectionUI('disconnected');
+              showToast('Could not reconnect to host. Tap Reconnect to try again.', 'warn');
+            }
+          }
+        };
+
+        app.peer = new Peer(undefined, PEER_CONFIG);
+        app.net.joinTimeout = setTimeout(failAttempt, JOIN_ATTEMPT_TIMEOUT_MS);
+
+        app.peer.on('open', (id) => {
+          if (settled) return;
+          app.myPeerId = id;
+          const conn = app.peer.connect(targetHostId, { reliable: true });
+          app.hostConn = conn;
+
+          conn.on('open', () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(app.net.joinTimeout);
+            app.net.joinAttempt = 0;
+            app.net.reconnectAttempts = 0;
+            app.net.lastHostActivity = Date.now();
+
+            conn.send({
+              type: isRejoin ? 'REJOIN' : 'JOIN',
+              name: app.myName,
+              peerId: id,
+              prevSeat: app.mySeat
+            });
+            startHeartbeat();
+          });
+
+          conn.on('data', (data) => {
+            app.net.lastHostActivity = Date.now();
+            handleGuestReceivedData(data);
+          });
+
+          conn.on('close', () => {
+            if (app.net.isIntentionalClose) return;
+            if (app.view === 'lobby' || app.view === 'game') {
+              updateConnectionUI('reconnecting');
+              schedulePeerReconnect();
+            } else {
+              failAttempt();
+            }
+          });
+
+          conn.on('error', () => {
+            if (app.view === 'lobby' || app.view === 'game') {
+              updateConnectionUI('reconnecting');
+              schedulePeerReconnect();
+            } else {
+              failAttempt();
+            }
+          });
+        });
+
+        app.peer.on('call', handleIncomingMediaCall);
+
+        app.peer.on('disconnected', () => {
           if (app.net.isIntentionalClose) return;
           if (app.view === 'lobby' || app.view === 'game') {
             updateConnectionUI('reconnecting');
             schedulePeerReconnect();
-          } else {
-            failAttempt('closed');
           }
         });
 
-        conn.on('error', () => {
+        app.peer.on('error', (err) => {
+          if (app.net.isIntentionalClose) return;
           if (app.view === 'lobby' || app.view === 'game') {
             updateConnectionUI('reconnecting');
             schedulePeerReconnect();
-          } else {
-            failAttempt('conn-error');
+          } else if (!settled) {
+            failAttempt();
           }
         });
-      });
-
-      app.peer.on('call', handleIncomingMediaCall);
-
-      app.peer.on('disconnected', () => {
-        if (app.net.isIntentionalClose) return;
-        if (app.view === 'lobby' || app.view === 'game') {
-          updateConnectionUI('reconnecting');
-          schedulePeerReconnect();
-        }
-      });
-
-      app.peer.on('error', (err) => {
-        if (app.net.isIntentionalClose) return;
-        if (err.type === 'peer-unavailable' || err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') {
-          if (app.view === 'lobby' || app.view === 'game') {
-            updateConnectionUI('reconnecting');
-            schedulePeerReconnect();
-          } else {
-            failAttempt(err.type);
-          }
-        } else if (!attemptSettled) {
-          failAttempt(err.type);
-        }
-      });
-    }
-
-    function schedulePeerReconnect(immediate = false) {
-      if (app.mode !== 'online' || app.net.isIntentionalClose) return;
-      if (app.net.reconnectTimer && !immediate) return;
-
-      clearTimeout(app.net.reconnectTimer);
-      app.net.reconnectAttempts += 1;
-      const delay = immediate ? 150 : Math.min(12000, 1000 * Math.pow(2, Math.min(app.net.reconnectAttempts - 1, 4)));
-
-      app.net.reconnectTimer = setTimeout(() => {
-        app.net.reconnectTimer = null;
-        if (app.mode !== 'online' || app.net.isIntentionalClose) return;
-
-        if (app.isHost) {
-          if (app.peer && !app.peer.destroyed && app.peer.disconnected) {
-            try {
-              app.peer.reconnect();
-              updateConnectionUI('reconnecting');
-              return;
-            } catch (e) {}
-          }
-          // If host peer was destroyed (e.g. mobile OS killed socket), recreate with exact same room code
-          if (!app.peer || app.peer.destroyed) {
-            updateConnectionUI('reconnecting', 'Restoring room...');
-            app.peer = new Peer(`${PEER_PREFIX}${app.roomCode}`, PEER_CONFIG);
-            bindHostPeerEvents(app.peer, true);
-          } else if (!app.peer.disconnected && app.net.roomReady) {
-            updateConnectionUI('live');
-          }
-        } else {
-          // Guest recovery: reconnect PeerJS signaling or re-establish DataConnection to host
-          if (app.peer && !app.peer.destroyed && app.peer.disconnected) {
-            try { app.peer.reconnect(); } catch (e) {}
-          }
-          if (!app.hostConn || !app.hostConn.open) {
-            app.net.joinAttempt = 0;
-            attemptGuestJoin(app.roomCode, true);
-          } else {
-            updateConnectionUI('live');
-          }
-        }
-      }, delay);
-    }
-
-    function triggerManualReconnect(silent = false) {
-      if (app.mode !== 'online') return;
-      app.net.reconnectAttempts = 0;
-      updateConnectionUI('reconnecting');
-      if (!silent) showToast('Reconnecting to room...', 'info');
-      schedulePeerReconnect(true);
-    }
-
-    function handleHostReceivedData(conn, data) {
-      if (!data || !data.type) return;
-
-      if (data.type === 'PING') {
-        try { conn.send({ type: 'PONG', ts: data.ts }); } catch (e) {}
-        return;
       }
-      if (data.type === 'PONG') return;
 
-      if (data.type === 'REJOIN') {
-        // Allow a briefly disconnected guest to reclaim their seat in lobby or live match
-        let seatIdx = (typeof data.prevSeat === 'number' && data.prevSeat >= 0 && data.prevSeat < 4) ? data.prevSeat : -1;
-        const prevSeatObj = seatIdx !== -1 ? app.roomSeats[seatIdx] : null;
-        const canReclaim = prevSeatObj && (
-          prevSeatObj.name === data.name ||
-          prevSeatObj.name === `${data.name} (Bot)`
-        );
+      function schedulePeerReconnect(immediate = false) {
+        if (app.mode !== 'online' || app.net.isIntentionalClose) return;
+        if (app.net.reconnectTimer && !immediate) return;
 
-        if (!canReclaim) {
-          seatIdx = app.roomSeats.findIndex(s => s && (s.name === data.name || s.name === `${data.name} (Bot)`));
+        clearTimeout(app.net.reconnectTimer);
+        app.net.reconnectAttempts += 1;
+        const delay = immediate ? 150 : Math.min(10000, 1000 * Math.pow(2, Math.min(app.net.reconnectAttempts - 1, 3)));
+
+        app.net.reconnectTimer = setTimeout(() => {
+          app.net.reconnectTimer = null;
+          if (app.mode !== 'online' || app.net.isIntentionalClose) return;
+
+          if (app.isHost) {
+            if (app.peer && !app.peer.destroyed && app.peer.disconnected) {
+              try { app.peer.reconnect(); updateConnectionUI('reconnecting'); return; } catch (e) {}
+            }
+            if (!app.peer || app.peer.destroyed) {
+              updateConnectionUI('reconnecting', 'Restoring room...');
+              app.peer = new Peer(`${PEER_PREFIX}${app.roomCode}`, PEER_CONFIG);
+              bindHostPeerEvents(app.peer, true);
+            } else if (!app.peer.disconnected && app.net.roomReady) {
+              updateConnectionUI('live');
+            }
+          } else {
+            if (app.peer && !app.peer.destroyed && app.peer.disconnected) {
+              try { app.peer.reconnect(); } catch (e) {}
+            }
+            if (!app.hostConn || !app.hostConn.open) {
+              app.net.joinAttempt = 0;
+              attemptGuestJoin(app.roomCode, true);
+            } else {
+              updateConnectionUI('live');
+            }
+          }
+        }, delay);
+      }
+
+      function triggerManualReconnect(silent = false) {
+        if (app.mode !== 'online') return;
+        app.net.reconnectAttempts = 0;
+        updateConnectionUI('reconnecting');
+        if (!silent) showToast('Reconnecting to room...', 'info');
+        schedulePeerReconnect(true);
+      }
+
+      function sendToHost(payload) {
+        if (app.hostConn && app.hostConn.open) {
+          try { app.hostConn.send(payload); } catch (e) {}
+        }
+      }
+
+      function broadcastToGuests(payload, excludePeerId = null) {
+        app.guestConns.forEach((conn, peerId) => {
+          if (peerId !== excludePeerId && conn && conn.open) {
+            try { conn.send(payload); } catch (e) {}
+          }
+        });
+      }
+
+      function broadcastLobbySync() {
+        broadcastToGuests({ type: 'LOBBY_SYNC', roomSeats: app.roomSeats });
+      }
+
+      function handleHostReceivedData(conn, data) {
+        if (!data || !data.type) return;
+        if (data.type === 'PING') { try { conn.send({ type: 'PONG', ts: data.ts }); } catch (e) {} return; }
+        if (data.type === 'PONG') return;
+
+        if (data.type === 'REJOIN') {
+          let seatIdx = (typeof data.prevSeat === 'number' && data.prevSeat >= 0 && data.prevSeat < 4) ? data.prevSeat : -1;
+          const prevObj = seatIdx !== -1 ? app.roomSeats[seatIdx] : null;
+          const match = prevObj && (prevObj.name === data.name || prevObj.name === `${data.name} (Bot)`);
+          if (!match) {
+            seatIdx = app.roomSeats.findIndex((s) => s && (s.name === data.name || s.name === `${data.name} (Bot)`));
+          }
+          if (seatIdx !== -1) {
+            app.guestConns.set(conn.peer, conn);
+            const cleanName = String(data.name || 'Player').slice(0, 16);
+            app.roomSeats[seatIdx] = { name: cleanName, type: 'human', peerId: conn.peer, inCall: false, muted: false, camOn: false };
+            if (app.game && app.game.players[seatIdx]) {
+              app.game.players[seatIdx].type = 'human';
+              app.game.players[seatIdx].name = cleanName;
+              app.game.players[seatIdx].peerId = conn.peer;
+            }
+            conn.send({ type: 'REJOIN_ACCEPTED', seatIdx, roomCode: app.roomCode, roomSeats: app.roomSeats, game: app.game });
+            broadcastLobbySync();
+            if (app.game) {
+              broadcastToGuests({ type: 'STATE_SYNC', game: app.game });
+              updateGameUI();
+              addChatLog(`🔄 ${cleanName} reconnected!`);
+            } else {
+              renderLobbySeats();
+            }
+            showToast(`${cleanName} reconnected!`, 'success');
+            return;
+          }
+          data.type = 'JOIN';
         }
 
-        if (seatIdx !== -1) {
+        if (data.type === 'JOIN') {
+          if (app.view === 'game') {
+            conn.send({ type: 'JOIN_REJECTED', reason: 'Match already in progress.' });
+            return;
+          }
+          let openSeat = app.roomSeats.findIndex((s) => s === null);
+          if (openSeat === -1) openSeat = app.roomSeats.findIndex((s) => s && s.type === 'bot');
+          if (openSeat === -1) {
+            conn.send({ type: 'JOIN_REJECTED', reason: 'Room is full (4/4 players).' });
+            return;
+          }
+          const cleanName = String(data.name || 'Player').slice(0, 16);
           app.guestConns.set(conn.peer, conn);
-          app.roomSeats[seatIdx] = {
-            name: (data.name || 'Player').slice(0, 16),
-            type: 'human',
-            peerId: conn.peer,
-            inCall: false,
-            muted: false,
-            camOn: false
-          };
-          if (app.game && app.game.players[seatIdx]) {
-            app.game.players[seatIdx].type = 'human';
-            app.game.players[seatIdx].name = app.roomSeats[seatIdx].name;
-            app.game.players[seatIdx].peerId = conn.peer;
-          }
-          conn.send({
-            type: 'REJOIN_ACCEPTED',
-            seatIdx,
-            roomCode: app.roomCode,
-            roomSeats: app.roomSeats,
-            game: app.game
-          });
+          app.roomSeats[openSeat] = { name: cleanName, type: 'human', peerId: conn.peer, inCall: false, muted: false, camOn: false };
+          conn.send({ type: 'JOIN_ACCEPTED', seatIdx: openSeat, roomSeats: app.roomSeats });
+          renderLobbySeats();
           broadcastLobbySync();
-          if (app.game) {
-            broadcastState(null);
-            updateGameUI();
-            addChatLog(`🔄 ${app.roomSeats[seatIdx].name} reconnected!`);
-          } else {
-            renderLobbySeats();
+          showToast(`${cleanName} joined the room!`, 'success');
+        }
+        else if (data.type === 'SWITCH_SEAT') {
+          const fromIdx = app.roomSeats.findIndex((s) => s && s.peerId === conn.peer);
+          if (fromIdx !== -1) switchPlayerSeat(fromIdx, data.targetIdx);
+        }
+        else if (data.type === 'ACTION_ROLL') {
+          if (app.game && app.game.turn === data.seat) executeRoll(data.seat);
+        }
+        else if (data.type === 'ACTION_MOVE') {
+          if (app.game && app.game.turn === data.seat) executeMove(data.seat, data.tokenIdx);
+        }
+        else if (data.type === 'CHAT') {
+          const seatIdx = app.roomSeats.findIndex((s) => s && s.peerId === conn.peer);
+          const name = seatIdx !== -1 ? app.roomSeats[seatIdx].name : 'Player';
+          addChatMessage(name, data.text, seatIdx);
+          broadcastToGuests({ type: 'CHAT', name, text: data.text, seatIdx }, conn.peer);
+        }
+        else if (data.type === 'EMOJI') {
+          spawnFloatingEmoji(data.emoji, conn.peer);
+          broadcastToGuests({ type: 'EMOJI', emoji: data.emoji, peerId: conn.peer }, conn.peer);
+        }
+        else if (data.type === 'MEDIA_STATE') {
+          const seatIdx = app.roomSeats.findIndex((s) => s && s.peerId === conn.peer);
+          if (seatIdx !== -1 && app.roomSeats[seatIdx]) {
+            app.roomSeats[seatIdx].inCall = !!data.inCall;
+            app.roomSeats[seatIdx].muted = !!data.muted;
+            app.roomSeats[seatIdx].camOn = !!data.camOn;
           }
-          showToast(`${app.roomSeats[seatIdx].name} reconnected!`, 'success');
+          broadcastLobbySync();
+          renderLobbySeats();
+          if (data.inCall && app.media.inCall) ensureCallToPeer(conn.peer);
+          if (!data.inCall) removeRemotePeerMedia(conn.peer);
+          refreshVideoTilesMeta();
+        }
+      }
+
+      function handleGuestDisconnected(peerId) {
+        app.guestConns.delete(peerId);
+        removeRemotePeerMedia(peerId);
+        const seatIdx = app.roomSeats.findIndex((s) => s && s.peerId === peerId);
+        if (seatIdx === -1) return;
+
+        const name = app.roomSeats[seatIdx].name;
+        if (app.view === 'game' && app.game && app.game.players[seatIdx]) {
+          app.roomSeats[seatIdx].type = 'bot';
+          app.roomSeats[seatIdx].name = `${name} (Bot)`;
+          app.roomSeats[seatIdx].inCall = false;
+          app.game.players[seatIdx].type = 'bot';
+          app.game.players[seatIdx].name = `${name} (Bot)`;
+          addChatLog(`⚠️ ${name} disconnected — AI Bot took over.`);
+          syncAndRefresh();
+          scheduleAITurnIfNeeded();
+        } else {
+          app.roomSeats[seatIdx] = null;
+          renderLobbySeats();
+          broadcastLobbySync();
+          showToast(`${name} left the lobby.`, 'warn');
+        }
+      }
+
+      function handleGuestReceivedData(data) {
+        if (!data || !data.type) return;
+        if (data.type === 'PING') { sendToHost({ type: 'PONG', ts: data.ts }); return; }
+        if (data.type === 'PONG') return;
+
+        if (data.type === 'JOIN_REJECTED') {
+          setJoinStatusUI(true, data.reason || 'Could not join room.', 'error');
+          showToast(data.reason || 'Could not join room.', 'error');
+          cleanupNetwork();
+        }
+        else if (data.type === 'JOIN_ACCEPTED') {
+          setJoinStatusUI(false);
+          app.mySeat = data.seatIdx;
+          app.roomSeats = data.roomSeats;
+          openOnlineLobbyUI();
+          updateConnectionUI('live');
+          showToast(`Joined room ${app.roomCode} as ${COLORS[app.mySeat].name}!`, 'success');
+        }
+        else if (data.type === 'REJOIN_ACCEPTED') {
+          setJoinStatusUI(false);
+          app.mySeat = data.seatIdx;
+          app.roomSeats = data.roomSeats;
+          updateConnectionUI('live');
+          if (data.game) {
+            app.game = data.game;
+            if (app.view !== 'game') enterGameScreen();
+            else { updateGameUI(); renderTokens(true); }
+          } else {
+            if (app.view !== 'lobby') openOnlineLobbyUI();
+            else renderLobbySeats();
+          }
+          showToast('Reconnected to room!', 'success');
+        }
+        else if (data.type === 'SEAT_ASSIGNED') {
+          app.mySeat = data.seatIdx;
+          renderLobbySeats();
+          refreshVideoTilesMeta();
+        }
+        else if (data.type === 'LOBBY_SYNC') {
+          app.roomSeats = data.roomSeats;
+          renderLobbySeats();
+          // Connect media calls to any new peers already in call
+          if (app.media.inCall) {
+            app.roomSeats.forEach((s) => {
+              if (s && s.inCall && s.peerId && s.peerId !== app.myPeerId) {
+                ensureCallToPeer(s.peerId);
+              }
+            });
+          }
+          // Remove stale remote video tiles for peers who left call
+          Array.from(app.media.remoteStreams.keys()).forEach((pid) => {
+            const seat = app.roomSeats.find((s) => s && s.peerId === pid);
+            if (!seat || !seat.inCall) removeRemotePeerMedia(pid);
+          });
+          refreshVideoTilesMeta();
+        }
+        else if (data.type === 'START_GAME') {
+          app.game = data.game;
+          enterGameScreen();
+        }
+        else if (data.type === 'DICE_ROLL_ANIM') {
+          SFX.roll();
+          animateDiceVisual(data.diceVal);
+        }
+        else if (data.type === 'TOKEN_MOVE_ANIM') {
+          animateTokenSteps(data.seat, data.tokenIdx, data.startStep, data.targetStep);
+        }
+        else if (data.type === 'STATE_SYNC') {
+          app.game = data.game;
+          updateGameUI();
+          renderTokens(false);
+          if (app.game.phase === 'OVER') {
+            SFX.victory();
+            showVictoryModal();
+          }
+        }
+        else if (data.type === 'CHAT') {
+          addChatMessage(data.name, data.text, data.seatIdx);
+        }
+        else if (data.type === 'EMOJI') {
+          spawnFloatingEmoji(data.emoji, data.peerId);
+        }
+      }
+
+      function cleanupNetwork() {
+        app.net.isIntentionalClose = true;
+        app.net.roomReady = false;
+        clearTimeout(app.net.reconnectTimer);
+        clearTimeout(app.net.joinRetryTimer);
+        clearTimeout(app.net.joinTimeout);
+        app.net.reconnectTimer = null;
+        app.net.joinRetryTimer = null;
+        app.net.joinTimeout = null;
+        app.net.reconnectAttempts = 0;
+        app.net.joinAttempt = 0;
+        stopHeartbeat();
+
+        leaveMediaCall(true);
+        clearTimeout(app.aiTimer);
+        app.guestConns.forEach((c) => { try { c.close(); } catch (e) {} });
+        app.guestConns.clear();
+        if (app.hostConn) { try { app.hostConn.close(); } catch (e) {} app.hostConn = null; }
+        if (app.peer) { try { app.peer.destroy(); } catch (e) {} app.peer = null; }
+        app.myPeerId = null;
+      }
+
+      // =======================================================================
+      // 10. MEETING-STYLE WEBRTC VIDEO + VOICE CALL ENGINE
+      // =======================================================================
+      function moveSharedVideoGrid(target) {
+        const grid = $('shared-video-grid');
+        if (!grid) return;
+        const storage = $('video-grid-storage');
+        const lobbyMount = $('lobby-video-mount');
+        const dockedMount = $('docked-video-mount');
+        const compactMount = $('compact-video-mount');
+
+        if (target === 'lobby' && lobbyMount) {
+          lobbyMount.appendChild(grid);
+        } else if (target === 'dock' && dockedMount) {
+          dockedMount.appendChild(grid);
+        } else if (target === 'compact' && compactMount) {
+          compactMount.appendChild(grid);
+        } else if (storage) {
+          storage.appendChild(grid);
+        }
+        renderEmptyVideoPlaceholderIfNeeded();
+      }
+
+      function applyMeetingLayout(layout) {
+        app.media.layout = layout;
+        const grid = $('shared-video-grid');
+        const dockedPanel = $('docked-video-panel');
+        const compactMount = $('compact-video-mount');
+
+        document.querySelectorAll('.layout-btn').forEach((btn) => {
+          const active = btn.dataset.layout === layout;
+          btn.className = `layout-btn px-2 py-1 rounded text-[10px] font-bold cursor-pointer ${active ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`;
+        });
+
+        if (app.view !== 'game' || app.mode !== 'online') return;
+
+        const hasCallParticipants = app.media.inCall || app.media.remoteStreams.size > 0;
+
+        if (layout === 'compact') {
+          dockedPanel.classList.add('hidden');
+          compactMount.classList.toggle('hidden', !hasCallParticipants);
+          moveSharedVideoGrid('compact');
+          grid.className = 'meeting-grid-compact';
+        } else if (layout === 'spotlight') {
+          compactMount.classList.add('hidden');
+          dockedPanel.classList.toggle('hidden', !hasCallParticipants);
+          moveSharedVideoGrid('dock');
+          grid.className = 'meeting-grid-spotlight';
+          ensureSpotlightSelection();
+        } else {
+          compactMount.classList.add('hidden');
+          dockedPanel.classList.toggle('hidden', !hasCallParticipants);
+          moveSharedVideoGrid('dock');
+          const tileCount = grid.querySelectorAll('.video-tile').length;
+          grid.className = `meeting-grid-dock ${tileCount <= 1 ? 'single-tile' : ''}`;
+        }
+      }
+
+      function ensureSpotlightSelection() {
+        const tiles = Array.from(document.querySelectorAll('#shared-video-grid .video-tile'));
+        if (tiles.length === 0) return;
+        let chosen = app.media.spotlightPeerId;
+        if (!chosen || !tiles.some((t) => t.dataset.peerId === chosen)) {
+          chosen = tiles[0].dataset.peerId;
+          app.media.spotlightPeerId = chosen;
+        }
+        tiles.forEach((t) => t.classList.toggle('is-spotlight', t.dataset.peerId === chosen));
+      }
+
+      async function toggleJoinMediaCall() {
+        if (app.media.inCall) {
+          leaveMediaCall(false);
           return;
         }
-        // Fallback to normal JOIN if no previous seat found
-        data.type = 'JOIN';
-      }
-
-      if (data.type === 'JOIN') {
-// ... existing code ... -->
-    function handleGuestReceivedData(data) {
-      if (!data || !data.type) return;
-
-      if (data.type === 'PING') {
-        sendToHost({ type: 'PONG', ts: data.ts });
-        return;
-      }
-      if (data.type === 'PONG') return;
-
-      if (data.type === 'JOIN_REJECTED') {
-        setJoinStatusUI(true, data.reason || 'Could not join room.', 'error');
-        showToast(data.reason || 'Could not join room.', 'error');
-        cleanupNetwork();
-      }
-      else if (data.type === 'JOIN_ACCEPTED') {
-        setJoinStatusUI(false);
-        app.mySeat = data.seatIdx;
-        app.roomSeats = data.roomSeats;
-        openOnlineLobbyUI();
-        updateConnectionUI('live');
-        showToast(`Joined room ${app.roomCode} as ${COLORS[app.mySeat].name}!`, 'success');
-      }
-      else if (data.type === 'REJOIN_ACCEPTED') {
-        setJoinStatusUI(false);
-        app.mySeat = data.seatIdx;
-        app.roomSeats = data.roomSeats;
-        updateConnectionUI('live');
-        if (data.game) {
-          app.game = data.game;
-          if (app.view !== 'game') enterGameScreen();
-          else { updateGameUI(); renderTokens(true); }
-        } else {
-          if (app.view !== 'lobby') openOnlineLobbyUI();
-          else renderLobbySeats();
+        if (!app.peer || app.peer.destroyed) {
+          showToast('Waiting for room connection before joining call...', 'warn');
+          return;
         }
-        showToast('Reconnected to room!', 'success');
-      }
-      else if (data.type === 'SEAT_ASSIGNED') {
-// ... existing code ... -->
-    function cleanupNetwork() {
-      app.net.isIntentionalClose = true;
-      app.net.roomReady = false;
-      clearTimeout(app.net.reconnectTimer);
-      clearTimeout(app.net.joinRetryTimer);
-      clearTimeout(app.net.joinTimeout);
-      app.net.reconnectTimer = null;
-      app.net.joinRetryTimer = null;
-      app.net.joinTimeout = null;
-      app.net.reconnectAttempts = 0;
-      app.net.joinAttempt = 0;
-      stopHeartbeat();
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast('Camera/Mic requires HTTPS (like GitHub Pages) or localhost.', 'error');
+          return;
+        }
 
-      leaveMediaCall(true);
-      clearTimeout(app.aiTimer);
-      app.guestConns.forEach(c => { try { c.close(); } catch (e) {} });
-      app.guestConns.clear();
-      if (app.hostConn) { try { app.hostConn.close(); } catch (e) {} app.hostConn = null; }
-      if (app.peer) { try { app.peer.destroy(); } catch (e) {} app.peer = null; }
-      app.myPeerId = null;
-    }
-
-    // =========================================================================
-    // 11. MEETING-STYLE VIDEO + VOICE CALL (WebRTC Mesh + Persistent Tiles)
-// ... existing code ... -->
-      const isOnline = app.mode === 'online';
-      document.getElementById('game-room-badge').classList.toggle('hidden', !isOnline);
-      document.getElementById('game-room-badge').classList.toggle('flex', isOnline);
-      document.getElementById('game-room-code-text').textContent = app.roomCode;
-      document.getElementById('game-mode-badge').textContent = isOnline ? (app.isHost ? 'Online Host' : 'Online') : 'Offline';
-      document.getElementById('game-meeting-toolbar').classList.toggle('hidden', !isOnline);
-      document.getElementById('game-meeting-toolbar').classList.toggle('flex', isOnline);
-      document.getElementById('game-conn-wrapper').classList.toggle('hidden', !isOnline);
-      document.getElementById('game-conn-wrapper').classList.toggle('flex', isOnline);
-      if (isOnline) updateConnectionUI(app.net.status === 'idle' ? 'live' : app.net.status);
-
-      document.getElementById('chat-messages').innerHTML = '';
-// ... existing code ... -->
-      document.getElementById('btn-create-room').onclick = createOnlineRoom;
-      document.getElementById('btn-join-room').onclick = () => joinOnlineRoom(document.getElementById('join-code-input').value);
-      document.getElementById('btn-retry-join').onclick = () => joinOnlineRoom(app.net.lastJoinCode || document.getElementById('join-code-input').value, true);
-      document.getElementById('join-code-input').addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') joinOnlineRoom(e.target.value);
-      });
-
-      // Manual Reconnect Buttons (Lobby & Game Top Bar)
-      document.querySelectorAll('[data-conn-action="reconnect"]').forEach(btn => {
-        btn.onclick = () => triggerManualReconnect(false);
-      });
-
-      // Auto-Reconnect on Mobile Tab Switch & Network Recovery
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && app.mode === 'online' && !app.net.isIntentionalClose) {
-          if (app.isHost) {
-            if (!app.peer || app.peer.destroyed || app.peer.disconnected) {
-              triggerManualReconnect(true);
-            }
-          } else if (app.view === 'lobby' || app.view === 'game') {
-            if (!app.peer || app.peer.destroyed || app.peer.disconnected || !app.hostConn || !app.hostConn.open) {
-              triggerManualReconnect(true);
-            }
+        let stream = null;
+        let hasVideo = false;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 20 } },
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+          hasVideo = stream.getVideoTracks().length > 0;
+        } catch (camErr) {
+          // Graceful fallback to audio-only
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: false,
+              audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+            });
+            hasVideo = false;
+            showToast('Camera unavailable — joined with Voice only.', 'warn');
+          } catch (micErr) {
+            showToast('Microphone permission denied. Please allow mic access in browser settings.', 'error');
+            return;
           }
         }
-      });
 
-      window.addEventListener('online', () => {
-        if (app.mode === 'online' && !app.net.isIntentionalClose) {
-          showToast('Back online — reconnecting room...', 'info');
-          triggerManualReconnect(true);
+        app.media.localStream = stream;
+        app.media.inCall = true;
+        app.media.muted = false;
+        app.media.camOn = hasVideo;
+
+        attachStreamToTile(app.myPeerId, stream, true);
+        startVoiceActivityDetector(app.myPeerId, stream);
+        broadcastMyMediaState();
+        updateMediaControlsUI();
+
+        // Call all peers currently in call
+        app.roomSeats.forEach((s) => {
+          if (s && s.inCall && s.peerId && s.peerId !== app.myPeerId) {
+            ensureCallToPeer(s.peerId);
+          }
+        });
+
+        if (app.view === 'game') applyMeetingLayout(app.media.layout);
+        showToast(hasVideo ? 'Joined Video & Voice Meeting!' : 'Joined Voice Meeting!', 'success');
+      }
+
+      function leaveMediaCall(silent = false) {
+        if (app.media.localStream) {
+          app.media.localStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) {} });
+          app.media.localStream = null;
         }
-      });
+        app.media.calls.forEach((call) => { try { call.close(); } catch (e) {} });
+        app.media.calls.clear();
+        app.media.remoteStreams.clear();
+        app.media.analysers.clear();
+        app.media.speakingMap.clear();
+        if (app.media.vadRaf) { cancelAnimationFrame(app.media.vadRaf); app.media.vadRaf = null; }
 
-      window.addEventListener('offline', () => {
-        if (app.mode === 'online' && !app.net.isIntentionalClose) {
-          updateConnectionUI('disconnected', 'Offline');
-          showToast('Internet connection lost.', 'warn');
+        const wasInCall = app.media.inCall;
+        app.media.inCall = false;
+        app.media.muted = false;
+        app.media.camOn = false;
+
+        const grid = $('shared-video-grid');
+        if (grid) grid.innerHTML = '';
+        renderEmptyVideoPlaceholderIfNeeded();
+
+        if (wasInCall && !silent) {
+          broadcastMyMediaState();
+          showToast('Left the meeting call.', 'info');
         }
-      });
+        updateMediaControlsUI();
+        if (app.view === 'game') applyMeetingLayout(app.media.layout);
+      }
 
-      document.getElementById('btn-open-offline').onclick = () => {
-// ... existing code ... -->
+      function toggleMic() {
+        if (!app.media.inCall || !app.media.localStream) return;
+        app.media.muted = !app.media.muted;
+        app.media.localStream.getAudioTracks().forEach((t) => { t.enabled = !app.media.muted; });
+        broadcastMyMediaState();
+        updateMediaControlsUI();
+        refreshVideoTilesMeta();
+      }
+
+      function toggleCam() {
+        if (!app.media.inCall || !app.media.localStream) return;
+        const vTracks = app.media.localStream.getVideoTracks();
+        if (vTracks.length === 0) {
+          showToast('No camera track available in this call.', 'warn');
+          return;
+        }
+        app.media.camOn = !app.media.camOn;
+        vTracks.forEach((t) => { t.enabled = app.media.camOn; });
+        broadcastMyMediaState();
+        updateMediaControlsUI();
+        refreshVideoTilesMeta();
+      }
+
+      function toggleDeafen() {
+        app.media.deafened = !app.media.deafened;
+        document.querySelectorAll('#shared-video-grid .video-tile[data-is-local="false"] video').forEach((v) => {
+          v.muted = app.media.deafened;
+        });
+        updateMediaControlsUI();
+      }
+
+      function broadcastMyMediaState() {
+        if (app.roomSeats[app.mySeat]) {
+          app.roomSeats[app.mySeat].inCall = app.media.inCall;
+          app.roomSeats[app.mySeat].muted = app.media.muted;
+          app.roomSeats[app.mySeat].camOn = app.media.camOn;
+        }
+        if (app.isHost) {
+          renderLobbySeats();
+          broadcastLobbySync();
+        } else {
+          sendToHost({
+            type: 'MEDIA_STATE',
+            inCall: app.media.inCall,
+            muted: app.media.muted,
+            camOn: app.media.camOn
+          });
+        }
+      }
+
+      function ensureCallToPeer(targetPeerId) {
+        if (!app.media.inCall || !app.media.localStream || !app.peer || app.peer.destroyed) return;
+        if (!targetPeerId || targetPeerId === app.myPeerId || app.media.calls.has(targetPeerId)) return;
+        try {
+          const call = app.peer.call(targetPeerId, app.media.localStream);
+          if (call) bindMediaCallEvents(call);
+        } catch (e) {}
+      }
+
+      function handleIncomingMediaCall(call) {
+        if (!app.media.inCall || !app.media.localStream) {
+          // Answer receive-only or decline if not in call
+          try { call.close(); } catch (e) {}
+          return;
+        }
+        try {
+          call.answer(app.media.localStream);
+          bindMediaCallEvents(call);
+        } catch (e) {}
+      }
+
+      function bindMediaCallEvents(call) {
+        const peerId = call.peer;
+        app.media.calls.set(peerId, call);
+
+        call.on('stream', (remoteStream) => {
+          app.media.remoteStreams.set(peerId, remoteStream);
+          attachStreamToTile(peerId, remoteStream, false);
+          startVoiceActivityDetector(peerId, remoteStream);
+          if (app.view === 'game') applyMeetingLayout(app.media.layout);
+        });
+
+        call.on('close', () => removeRemotePeerMedia(peerId));
+        call.on('error', () => removeRemotePeerMedia(peerId));
+      }
+
+      function removeRemotePeerMedia(peerId) {
+        const existing = app.media.calls.get(peerId);
+        if (existing) { try { existing.close(); } catch (e) {} app.media.calls.delete(peerId); }
+        app.media.remoteStreams.delete(peerId);
+        app.media.analysers.delete(peerId);
+        app.media.speakingMap.delete(peerId);
+
+        const tile = document.querySelector(`#shared-video-grid .video-tile[data-peer-id="${CSS.escape(peerId)}"]`);
+        if (tile) tile.remove();
+        renderEmptyVideoPlaceholderIfNeeded();
+        updateMediaControlsUI();
+        if (app.view === 'game') applyMeetingLayout(app.media.layout);
+      }
+
+      function attachStreamToTile(peerId, stream, isLocal) {
+        const grid = $('shared-video-grid');
+        if (!grid || !peerId) return;
+
+        // Remove empty placeholder
+        const ph = grid.querySelector('.video-empty-placeholder');
+        if (ph) ph.remove();
+
+        let tile = grid.querySelector(`.video-tile[data-peer-id="${CSS.escape(peerId)}"]`);
+        if (!tile) {
+          tile = document.createElement('div');
+          tile.className = 'video-tile';
+          tile.dataset.peerId = peerId;
+          tile.dataset.isLocal = isLocal ? 'true' : 'false';
+          tile.innerHTML = `
+            <video autoplay playsinline class="${isLocal ? 'mirror' : ''}"></video>
+            <div class="cam-off-avatar absolute inset-0 hidden flex-col items-center justify-center bg-slate-900">
+              <div class="avatar-circle w-12 h-12 rounded-full flex items-center justify-center text-lg font-extrabold text-white shadow-lg"></div>
+              <div class="text-[10px] text-slate-400 mt-1.5">Camera Off</div>
+            </div>
+            <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-1 pointer-events-none">
+              <div class="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-sm max-w-[78%]">
+                <span class="tile-color-dot w-2 h-2 rounded-full shrink-0"></span>
+                <span class="tile-name text-[10px] font-bold text-white truncate">Player</span>
+              </div>
+              <span class="tile-mic-badge hidden px-1.5 py-0.5 rounded-md bg-red-600/90 text-[10px] text-white">🔇</span>
+            </div>
+            <span class="tile-turn-badge hidden absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-extrabold uppercase">Turn</span>
+          `;
+          tile.addEventListener('click', () => {
+            if (app.view === 'game') {
+              app.media.spotlightPeerId = peerId;
+              applyMeetingLayout('spotlight');
+            }
+          });
+          grid.appendChild(tile);
+        }
+
+        const video = tile.querySelector('video');
+        if (video) {
+          video.srcObject = stream;
+          video.muted = isLocal ? true : app.media.deafened;
+          video.play().catch(() => {});
+        }
+
+        refreshVideoTilesMeta();
+        if (app.view === 'lobby') {
+          const count = grid.querySelectorAll('.video-tile').length;
+          grid.className = `meeting-grid-dock ${count <= 1 ? 'single-tile' : ''}`;
+        }
+      }
+
+      function renderEmptyVideoPlaceholderIfNeeded() {
+        const grid = $('shared-video-grid');
+        if (!grid) return;
+        const tiles = grid.querySelectorAll('.video-tile');
+        const existingPh = grid.querySelector('.video-empty-placeholder');
+
+        if (tiles.length === 0) {
+          if (!existingPh) {
+            const ph = document.createElement('div');
+            ph.className = 'video-empty-placeholder col-span-full flex flex-col items-center justify-center rounded-xl bg-slate-950/60 border border-dashed border-slate-700/80 py-8 px-4 text-center';
+            ph.innerHTML = `
+              <div class="text-3xl mb-1.5">🎥</div>
+              <div class="text-xs font-semibold text-slate-300">Camera & Mic Off</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Click "Join Call" to test your video & talk with players.</div>
+            `;
+            grid.appendChild(ph);
+          }
+          grid.className = 'meeting-grid-dock single-tile';
+        } else if (existingPh) {
+          existingPh.remove();
+        }
+      }
+
+      function refreshVideoTilesMeta() {
+        const grid = $('shared-video-grid');
+        if (!grid) return;
+        const tiles = grid.querySelectorAll('.video-tile');
+        const countEl = $('meeting-participants-count');
+        if (countEl) countEl.textContent = `${tiles.length} in call`;
+
+        tiles.forEach((tile) => {
+          const pid = tile.dataset.peerId;
+          const isLocal = tile.dataset.isLocal === 'true';
+          const seatIdx = app.roomSeats.findIndex((s) => s && s.peerId === pid);
+          const seat = seatIdx !== -1 ? app.roomSeats[seatIdx] : null;
+          const color = seatIdx !== -1 ? COLORS[seatIdx] : COLORS[0];
+          const displayName = seat ? seat.name : (isLocal ? app.myName : 'Player');
+          const camOn = isLocal ? app.media.camOn : (seat ? seat.camOn : true);
+          const muted = isLocal ? app.media.muted : (seat ? seat.muted : false);
+          const isTurn = app.game && app.game.phase !== 'OVER' && app.game.turn === seatIdx;
+
+          const nameEl = tile.querySelector('.tile-name');
+          const dotEl = tile.querySelector('.tile-color-dot');
+          const micBadge = tile.querySelector('.tile-mic-badge');
+          const turnBadge = tile.querySelector('.tile-turn-badge');
+          const avatarWrap = tile.querySelector('.cam-off-avatar');
+          const avatarCircle = tile.querySelector('.avatar-circle');
+          const videoEl = tile.querySelector('video');
+
+          if (nameEl) nameEl.textContent = isLocal ? `${displayName} (You)` : displayName;
+          if (dotEl) dotEl.className = `tile-color-dot w-2 h-2 rounded-full shrink-0 ${color.bgClass}`;
+          if (micBadge) micBadge.classList.toggle('hidden', !muted);
+          if (turnBadge) turnBadge.classList.toggle('hidden', !isTurn);
+          tile.classList.toggle('turn-active', !!isTurn);
+
+          if (avatarWrap && avatarCircle && videoEl) {
+            avatarCircle.textContent = (displayName || 'P').slice(0, 2).toUpperCase();
+            avatarCircle.className = `avatar-circle w-12 h-12 rounded-full flex items-center justify-center text-lg font-extrabold text-white shadow-lg ${color.bgClass}`;
+            avatarWrap.classList.toggle('hidden', camOn);
+            avatarWrap.classList.toggle('flex', !camOn);
+            videoEl.classList.toggle('opacity-0', !camOn);
+          }
+        });
+      }
+
+      function updateMediaControlsUI() {
+        const inCall = app.media.inCall;
+        document.querySelectorAll('.media-join-btn').forEach((btn) => {
+          btn.textContent = inCall ? '📞 Leave Call' : '📹 Join Call';
+          btn.className = `media-join-btn px-3 py-1.5 rounded-lg text-[11px] font-bold text-white transition cursor-pointer ${inCall ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'}`;
+        });
+
+        document.querySelectorAll('.media-mic-btn').forEach((btn) => {
+          btn.classList.toggle('hidden', !inCall);
+          btn.textContent = app.media.muted ? '🔇 Muted' : '🎤 Mic On';
+          btn.className = `media-mic-btn ${inCall ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${app.media.muted ? 'bg-red-500/25 text-red-200 border border-red-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600'}`;
+        });
+
+        document.querySelectorAll('.media-cam-btn').forEach((btn) => {
+          btn.classList.toggle('hidden', !inCall);
+          btn.textContent = app.media.camOn ? '📹 Cam On' : '🚫 Cam Off';
+          btn.className = `media-cam-btn ${inCall ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${!app.media.camOn ? 'bg-red-500/25 text-red-200 border border-red-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600'}`;
+        });
+
+        document.querySelectorAll('.media-deafen-btn').forEach((btn) => {
+          btn.classList.toggle('hidden', !inCall);
+          btn.textContent = app.media.deafened ? '🔕 Deafened' : '🔊 Audio On';
+          btn.className = `media-deafen-btn ${inCall ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${app.media.deafened ? 'bg-amber-500/25 text-amber-200 border border-amber-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600'}`;
+        });
+
+        const lobbyStatus = $('lobby-call-status');
+        if (lobbyStatus) {
+          lobbyStatus.textContent = inCall
+            ? 'Live in meeting — your call stays active when the game starts!'
+            : 'Preview your camera & mic before starting';
+        }
+      }
+
+      // Live Voice Activity Detection (AnalyserNode)
+      function startVoiceActivityDetector(peerId, stream) {
+        if (!stream || stream.getAudioTracks().length === 0) return;
+        try {
+          if (!app.media.audioCtx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return;
+            app.media.audioCtx = new AudioCtx();
+          }
+          if (app.media.audioCtx.state === 'suspended') {
+            app.media.audioCtx.resume().catch(() => {});
+          }
+          const source = app.media.audioCtx.createMediaStreamSource(stream);
+          const analyser = app.media.audioCtx.createAnalyser();
+          analyser.fftSize = 256;
+          source.connect(analyser);
+          app.media.analysers.set(peerId, { analyser, data: new Uint8Array(analyser.frequencyBinCount), source });
+
+          if (!app.media.vadRaf) runVadLoop();
+        } catch (e) {}
+      }
+
+      function runVadLoop() {
+        app.media.analysers.forEach(({ analyser, data }, peerId) => {
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = sum / data.length;
+          const speaking = avg > 18 && !(peerId === app.myPeerId && app.media.muted);
+          const prev = app.media.speakingMap.get(peerId) || false;
+
+          if (speaking !== prev) {
+            app.media.speakingMap.set(peerId, speaking);
+            const tile = document.querySelector(`#shared-video-grid .video-tile[data-peer-id="${CSS.escape(peerId)}"]`);
+            if (tile) tile.classList.toggle('speaking-ring', speaking);
+            if (app.game) {
+              const seatIdx = app.game.players.findIndex((p) => p && p.peerId === peerId);
+              if (seatIdx !== -1) {
+                const card = $(`player-card-${seatIdx}`);
+                if (card) card.classList.toggle('speaking-ring-card', speaking);
+              }
+            }
+          }
+        });
+        if (app.media.analysers.size > 0) {
+          app.media.vadRaf = requestAnimationFrame(runVadLoop);
+        } else {
+          app.media.vadRaf = null;
+        }
+      }
+
+      // =======================================================================
+      // 11. PLAYER NAME PERSISTENCE & INITIALIZATION
+      // =======================================================================
+      function loadPlayerName() {
+        try {
+          const saved = localStorage.getItem('ludo_arena_name');
+          app.myName = (saved && saved.trim()) ? saved.trim().slice(0, 16) : `Player${Math.floor(10 + Math.random() * 89)}`;
+        } catch (e) {
+          app.myName = `Player${Math.floor(10 + Math.random() * 89)}`;
+        }
+        const inp = $('player-name-input');
+        if (inp) inp.value = app.myName;
+      }
+
+      function savePlayerName() {
+        const inp = $('player-name-input');
+        const val = inp ? inp.value.trim().slice(0, 16) : '';
+        if (val) app.myName = val;
+        try { localStorage.setItem('ludo_arena_name', app.myName); } catch (e) {}
+      }
+
+      function initApp() {
+        loadPlayerName();
+        buildLudoBoard();
+        setDiceFace(1);
+
+        // Home screen buttons
+        on('player-name-input', 'change', savePlayerName);
+        on('btn-create-room', 'click', createOnlineRoom);
+        on('btn-join-room', 'click', () => joinOnlineRoom($('join-code-input')?.value));
+        on('btn-retry-join', 'click', () => joinOnlineRoom(app.net.lastJoinCode || $('join-code-input')?.value));
+        on('join-code-input', 'keydown', (e) => {
+          if (e.key === 'Enter') joinOnlineRoom(e.target.value);
+        });
+
+        // Offline setup buttons
+        on('btn-open-offline', 'click', showOfflineSetup);
+        on('btn-back-from-offline', 'click', showHomeCards);
+        on('btn-start-offline', 'click', startOfflineMatch);
+
+        // Lobby buttons
+        on('btn-copy-code', 'click', () => copyToClipboard(app.roomCode, `Room code ${app.roomCode} copied!`));
+        on('btn-copy-link', 'click', () => {
+          const url = `${window.location.origin}${window.location.pathname}?room=${app.roomCode}`;
+          copyToClipboard(url, 'Invite link copied!');
+        });
+        on('btn-leave-lobby', 'click', () => {
+          cleanupNetwork();
+          showHomeCards();
+        });
+        on('btn-start-online', 'click', startOnlineMatch);
+
+        // Game controls
+        on('btn-game-copy-code', 'click', () => copyToClipboard(app.roomCode, `Room code ${app.roomCode} copied!`));
+        on('btn-roll-dice', 'click', handleRollClick);
+        on('dice-box', 'click', handleRollClick);
+
+        on('btn-toggle-sfx', 'click', () => {
+          app.sfxEnabled = !app.sfxEnabled;
+          const btn = $('btn-toggle-sfx');
+          if (btn) btn.textContent = app.sfxEnabled ? '🔔 SFX' : '🔕 SFX';
+          showToast(app.sfxEnabled ? 'Sound effects enabled' : 'Sound effects muted', 'info');
+        });
+
+        on('btn-exit-game', 'click', () => {
+          openConfirmModal('Leave Match?', 'Are you sure you want to exit to the main menu?', () => {
+            cleanupNetwork();
+            app.game = null;
+            showHomeCards();
+          });
+        });
+
+        // Victory & Confirm modals
+        on('btn-play-again', 'click', () => {
+          $('modal-victory').classList.add('hidden');
+          if (app.mode === 'offline') {
+            startOfflineMatch();
+          } else if (app.isHost) {
+            startOnlineMatch();
+          }
+        });
+        on('btn-victory-home', 'click', () => {
+          cleanupNetwork();
+          app.game = null;
+          showHomeCards();
+        });
+        on('btn-confirm-cancel', 'click', closeConfirmModal);
+        on('btn-confirm-ok', 'click', () => {
+          const cb = app.confirmCallback;
+          closeConfirmModal();
+          if (cb) cb();
+        });
+
+        // Chat & Emoji reactions
+        on('chat-form', 'submit', (e) => {
+          e.preventDefault();
+          const inp = $('chat-input');
+          const text = inp ? inp.value.trim() : '';
+          if (!text) return;
+          inp.value = '';
+
+          if (app.mode === 'offline') {
+            const p = app.game ? app.game.players[app.game.turn] : null;
+            addChatMessage(p ? p.name : app.myName, text, p ? p.id : 0);
+          } else if (app.isHost) {
+            addChatMessage(app.myName, text, app.mySeat);
+            broadcastToGuests({ type: 'CHAT', name: app.myName, text, seatIdx: app.mySeat });
+          } else {
+            addChatMessage(app.myName, text, app.mySeat);
+            sendToHost({ type: 'CHAT', text });
+          }
+        });
+
+        onAll('.quick-emoji', 'click', (_, btn) => {
+          const emoji = btn.dataset.emoji;
+          if (!emoji) return;
+          spawnFloatingEmoji(emoji, app.myPeerId);
+          if (app.mode === 'online') {
+            if (app.isHost) broadcastToGuests({ type: 'EMOJI', emoji, peerId: app.myPeerId });
+            else sendToHost({ type: 'EMOJI', emoji });
+          }
+        });
+
+        // Meeting Media Controls (shared across Lobby & Game)
+        onAll('[data-media-action="toggle-join"]', 'click', toggleJoinMediaCall);
+        onAll('[data-media-action="toggle-mic"]', 'click', toggleMic);
+        onAll('[data-media-action="toggle-cam"]', 'click', toggleCam);
+        onAll('[data-media-action="toggle-deafen"]', 'click', toggleDeafen);
+
+        // Layout switcher
+        onAll('.layout-btn', 'click', (_, btn) => {
+          applyMeetingLayout(btn.dataset.layout);
+        });
+
+        // Manual reconnect buttons
+        onAll('[data-conn-action="reconnect"]', 'click', () => triggerManualReconnect(false));
+
+        // Keyboard shortcut: Spacebar to roll dice
+        document.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' && app.view === 'game') {
+            const tag = (document.activeElement && document.activeElement.tagName) || '';
+            if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+            e.preventDefault();
+            handleRollClick();
+          }
+        });
+
+        // Auto-reconnect on mobile tab switch & network recovery
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && app.mode === 'online' && !app.net.isIntentionalClose) {
+            if (app.isHost) {
+              if (!app.peer || app.peer.destroyed || app.peer.disconnected) triggerManualReconnect(true);
+            } else if (app.view === 'lobby' || app.view === 'game') {
+              if (!app.peer || app.peer.destroyed || app.peer.disconnected || !app.hostConn || !app.hostConn.open) {
+                triggerManualReconnect(true);
+              }
+            }
+          }
+        });
+
+        window.addEventListener('online', () => {
+          if (app.mode === 'online' && !app.net.isIntentionalClose) {
+            showToast('Back online — reconnecting room...', 'info');
+            triggerManualReconnect(true);
+          }
+        });
+
+        window.addEventListener('offline', () => {
+          if (app.mode === 'online' && !app.net.isIntentionalClose) {
+            updateConnectionUI('disconnected', 'Offline');
+            showToast('Internet connection lost.', 'warn');
+          }
+        });
+
+        // Pre-fill room code from ?room=CODE invite URL
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const inviteCode = params.get('room');
+          if (inviteCode) {
+            const clean = inviteCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const joinInp = $('join-code-input');
+            if (joinInp && clean) {
+              joinInp.value = clean;
+              showToast(`Invite code ${clean} loaded — click Join Room!`, 'info');
+            }
+          }
+        } catch (e) {}
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
