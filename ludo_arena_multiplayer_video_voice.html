@@ -1,0 +1,2857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ludo Arena — Multiplayer Video & Voice Meeting</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- PeerJS for Serverless WebRTC Multiplayer, Video & Voice (GitHub Pages Ready) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --red: #ef4444;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --blue: #3b82f6;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 12% 14%, rgba(59, 130, 246, 0.14), transparent 38%),
+        radial-gradient(circle at 88% 18%, rgba(239, 68, 68, 0.12), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(34, 197, 94, 0.10), transparent 44%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Outfit', 'Inter', sans-serif;
+    }
+
+    /* Glassmorphism panels */
+    .glass {
+      background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .glass-light {
+      background: rgba(30, 41, 59, 0.56);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    /* Ludo Board Container */
+    .board-wrapper {
+      width: 100%;
+      max-width: min(94vw, 590px);
+      aspect-ratio: 1 / 1;
+      position: relative;
+      border-radius: 18px;
+      padding: 6px;
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .ludo-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(15, 1fr);
+      grid-template-rows: repeat(15, 1fr);
+      background: #f8fafc;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: inset 0 0 0 2px #334155;
+    }
+
+    .cell {
+      border: 0.5px solid rgba(15, 23, 42, 0.18);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    /* Yard Styling */
+    .yard {
+      grid-column: span 6;
+      grid-row: span 6;
+      padding: 11%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+    }
+
+    .yard-inner {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border-radius: 16%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      place-items: center;
+      padding: 10%;
+      gap: 10%;
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.14);
+    }
+
+    .yard-spot {
+      width: 78%;
+      height: 78%;
+      border-radius: 9999px;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18);
+    }
+
+    .yard-red { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .yard-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .yard-yellow { background: linear-gradient(135deg, #facc15, #eab308); }
+    .yard-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+
+    .yard-active-glow {
+      animation: yardPulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes yardPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.18); }
+    }
+
+    .path-red { background-color: #ef4444; }
+    .path-green { background-color: #22c55e; }
+    .path-yellow { background-color: #facc15; }
+    .path-blue { background-color: #3b82f6; }
+
+    .center-home {
+      grid-column: 7 / span 3;
+      grid-row: 7 / span 3;
+      position: relative;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+
+    /* Token Overlay */
+    .token-layer {
+      position: absolute;
+      inset: 6px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .token {
+      position: absolute;
+      width: 5.6%;
+      height: 5.6%;
+      transform: translate(-50%, -50%);
+      transition: left 165ms cubic-bezier(0.25, 0.8, 0.25, 1),
+                  top 165ms cubic-bezier(0.25, 0.8, 0.25, 1),
+                  transform 165ms ease;
+      pointer-events: auto;
+      cursor: default;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+    }
+
+    .token-body {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      border: 2.5px solid #ffffff;
+      box-shadow:
+        0 4px 8px rgba(0, 0, 0, 0.45),
+        inset 0 2px 4px rgba(255, 255, 255, 0.55),
+        inset 0 -3px 5px rgba(0, 0, 0, 0.28);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .token-body::after {
+      content: '';
+      width: 44%;
+      height: 44%;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.88);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .token-red .token-body { background: radial-gradient(circle at 30% 30%, #f87171, #dc2626 70%); }
+    .token-green .token-body { background: radial-gradient(circle at 30% 30%, #4ade80, #16a34a 70%); }
+    .token-yellow .token-body { background: radial-gradient(circle at 30% 30%, #fde047, #ca8a04 70%); }
+    .token-blue .token-body { background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8 70%); }
+
+    .token.movable {
+      cursor: pointer;
+      z-index: 45 !important;
+    }
+
+    .token.movable .token-body {
+      animation: tokenBounce 0.72s ease-in-out infinite;
+      box-shadow:
+        0 0 0 3px rgba(255, 255, 255, 0.95),
+        0 0 16px 4px rgba(250, 204, 21, 0.85),
+        0 6px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    @keyframes tokenBounce {
+      0%, 100% { transform: translateY(0) scale(1.06); }
+      50% { transform: translateY(-18%) scale(1.14); }
+    }
+
+    /* Animated 3D-Styled Dice */
+    .dice-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, #ffffff, #e2e8f0);
+      box-shadow:
+        0 10px 25px rgba(0, 0, 0, 0.45),
+        inset 0 2px 3px rgba(255, 255, 255, 0.95),
+        inset 0 -4px 8px rgba(15, 23, 42, 0.18);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 10px;
+      gap: 4px;
+      transition: transform 0.2s ease;
+    }
+
+    .dice-pip {
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      background: #0f172a;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .dice-pip.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .dice-rolling {
+      animation: diceShake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+    }
+
+    @keyframes diceShake {
+      0% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-16deg) scale(1.08); }
+      40% { transform: rotate(15deg) scale(0.96); }
+      60% { transform: rotate(-12deg) scale(1.08); }
+      80% { transform: rotate(10deg) scale(1.02); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    /* ========================================================= */
+    /* MEETING VIDEO TILES & LAYOUTS                             */
+    /* ========================================================= */
+    .video-tile {
+      position: relative;
+      background: #0f172a;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid rgba(148, 163, 184, 0.2);
+      aspect-ratio: 4 / 3;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+      cursor: pointer;
+    }
+
+    .video-tile video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .video-tile video.mirror {
+      transform: scaleX(-1);
+    }
+
+    .video-tile.speaking-ring {
+      border-color: #22c55e !important;
+      box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.55), 0 0 18px rgba(34, 197, 94, 0.65) !important;
+    }
+
+    .video-tile.turn-active {
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.8), 0 0 14px rgba(250, 204, 21, 0.4);
+    }
+
+    /* Compact Strip Layout */
+    .meeting-grid-compact {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .meeting-grid-compact .video-tile {
+      width: 142px;
+      min-width: 142px;
+      aspect-ratio: 4 / 3;
+    }
+
+    /* Docked Side Grid Layout */
+    .meeting-grid-dock {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .meeting-grid-dock.single-tile {
+      grid-template-columns: 1fr;
+    }
+
+    /* Spotlight Layout */
+    .meeting-grid-spotlight {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .meeting-grid-spotlight .video-tile.is-spotlight {
+      grid-column: 1 / -1;
+      aspect-ratio: 16 / 10;
+    }
+
+    /* Speaking Ring for Player Cards */
+    .speaking-ring-card {
+      box-shadow: 0 0 0 2.5px #22c55e, 0 0 14px rgba(34, 197, 94, 0.7) !important;
+    }
+
+    /* Floating Emoji Reactions */
+    @keyframes floatReaction {
+      0% { transform: translate(-50%, 0) scale(0.6); opacity: 0; }
+      18% { transform: translate(-50%, -14px) scale(1.25); opacity: 1; }
+      80% { transform: translate(-50%, -62px) scale(1.05); opacity: 1; }
+      100% { transform: translate(-50%, -88px) scale(0.9); opacity: 0; }
+    }
+
+    .floating-emoji {
+      position: absolute;
+      left: 50%;
+      bottom: 24%;
+      font-size: 2.2rem;
+      pointer-events: none;
+      z-index: 60;
+      filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.6));
+      animation: floatReaction 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      box-shadow: 0 6px 18px rgba(22, 163, 74, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-emerald:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-emerald:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-500/30">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 1: HOME / LOBBY SCREEN                               -->
+  <!-- ========================================================= -->
+  <div id="view-home" class="min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-5xl">
+      <!-- Brand Header -->
+      <div class="text-center mb-6">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-light text-xs font-semibold text-blue-300 mb-3 tracking-wide">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          GitHub Pages Ready • WebRTC Video + Voice Meeting & Multiplayer
+        </div>
+        <h1 class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-red-400 via-amber-300 to-blue-400 bg-clip-text text-transparent">
+          LUDO ARENA
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base mt-2 max-w-xl mx-auto">
+          Host a private room with a 5-letter code, jump into a live video & voice meeting right alongside the board, or play offline with smart AI bots.
+        </p>
+      </div>
+
+      <!-- Player Identity Bar -->
+      <div class="glass rounded-2xl p-4 mb-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3 w-full sm:w-auto">
+          <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-xl font-bold shadow-lg shrink-0">
+            🎲
+          </div>
+          <div class="flex-1">
+            <label for="player-name-input" class="block text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Your Display Name</label>
+            <input id="player-name-input" type="text" maxlength="16" placeholder="Enter your name..."
+              class="w-full sm:w-56 bg-slate-900/75 border border-slate-700/80 rounded-lg px-3 py-1.5 text-sm font-semibold text-white focus:outline-none focus:border-blue-500 mt-0.5" />
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-400 flex-wrap justify-center">
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60">📹 Live Video Meet</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60">🎙️ Voice Activity</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60">🎲 Official Rules</span>
+        </div>
+      </div>
+
+      <!-- Mode Selector Cards -->
+      <div id="home-mode-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Create Room -->
+        <div class="glass rounded-2xl p-5 flex flex-col justify-between hover:border-blue-500/50 transition">
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-2xl mb-3">📹</div>
+            <h2 class="font-display text-xl font-bold text-white">Create Room</h2>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">
+              Host a private online Ludo meeting with a 5-letter room code, shareable link, video + voice call, and optional AI bots.
+            </p>
+          </div>
+          <button id="btn-create-room" class="btn-primary w-full mt-5 py-3 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2">
+            <span>Create Online Room</span><span>→</span>
+          </button>
+        </div>
+
+        <!-- Join Room -->
+        <div class="glass rounded-2xl p-5 flex flex-col justify-between hover:border-emerald-500/50 transition">
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-2xl mb-3">🔑</div>
+            <h2 class="font-display text-xl font-bold text-white">Join Room</h2>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">
+              Enter your friend's room code to join their lobby, test your camera & mic, and play live together.
+            </p>
+            <div class="mt-3">
+              <input id="join-code-input" type="text" maxlength="6" placeholder="ROOM CODE (e.g. A7K9P)"
+                class="w-full bg-slate-900/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-center font-mono text-base font-bold tracking-[0.22em] uppercase text-emerald-300 placeholder:tracking-normal placeholder:font-sans placeholder:text-xs placeholder:text-slate-500 focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <button id="btn-join-room" class="btn-emerald w-full mt-4 py-3 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2">
+            <span>Join Room</span><span>→</span>
+          </button>
+        </div>
+
+        <!-- Offline Mode -->
+        <div class="glass rounded-2xl p-5 flex flex-col justify-between hover:border-amber-500/50 transition">
+          <div>
+            <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-2xl mb-3">🤖</div>
+            <h2 class="font-display text-xl font-bold text-white">Play Offline</h2>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">
+              Play instantly on one device against smart AI bots or pass-and-play locally with friends.
+            </p>
+          </div>
+          <button id="btn-open-offline" class="w-full mt-5 py-3 rounded-xl font-bold text-sm text-slate-950 bg-gradient-to-r from-amber-400 to-yellow-400 hover:brightness-105 transition shadow-lg shadow-amber-500/20">
+            Configure Offline Match →
+          </button>
+        </div>
+      </div>
+
+      <!-- Offline Setup Panel -->
+      <div id="offline-setup-panel" class="hidden glass rounded-2xl p-5 sm:p-6 mt-4">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-display text-xl font-bold text-white">Offline Match Setup</h2>
+            <p class="text-xs text-slate-400">Choose 2 to 4 active players (Human or AI Bot).</p>
+          </div>
+          <button id="btn-back-from-offline" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+            ← Back
+          </button>
+        </div>
+        <div id="offline-seats-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"></div>
+        <button id="btn-start-offline" class="btn-emerald w-full py-3.5 rounded-xl font-bold text-base text-white">
+          Start Offline Ludo Match 🎲
+        </button>
+      </div>
+
+      <!-- Online Room Lobby Panel (with Video/Mic Preview & Meeting Grid) -->
+      <div id="online-lobby-panel" class="hidden glass rounded-2xl p-5 sm:p-6 mt-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-700/60">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs uppercase tracking-wider font-bold text-slate-400">Room Code</span>
+              <span id="lobby-role-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-blue-500/20 text-blue-300 border border-blue-500/30">Host</span>
+            </div>
+            <div class="flex items-center gap-2 mt-1 flex-wrap">
+              <span id="lobby-room-code" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-[0.2em] text-white">-----</span>
+              <button id="btn-copy-code" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-xs font-semibold text-slate-200 transition">
+                📋 Copy Code
+              </button>
+              <button id="btn-copy-link" class="px-3 py-1.5 rounded-lg bg-blue-600/25 hover:bg-blue-600/40 border border-blue-500/40 text-xs font-semibold text-blue-200 transition">
+                🔗 Copy Invite Link
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-leave-lobby" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-bold text-red-300 transition self-start sm:self-center">
+            Leave Room
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 my-4">
+          <!-- Left: Lobby Video & Voice Meeting Preview -->
+          <div class="lg:col-span-6 flex flex-col gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-900/75 border border-slate-700/70">
+              <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
+                <div>
+                  <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span>📹</span> Room Video & Voice Meeting
+                  </div>
+                  <div id="lobby-call-status" class="text-[11px] text-slate-400">Preview your camera & mic before starting</div>
+                </div>
+                <button data-media-action="toggle-join" class="media-join-btn px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition">
+                  📹 Join Call
+                </button>
+              </div>
+
+              <!-- Lobby Live Video Grid -->
+              <div id="lobby-video-grid" class="meeting-grid-dock single-tile min-h-[160px] mb-3">
+                <div class="col-span-full flex flex-col items-center justify-center rounded-xl bg-slate-950/60 border border-dashed border-slate-700/80 py-8 px-4 text-center">
+                  <div class="text-3xl mb-1.5">🎥</div>
+                  <div class="text-xs font-semibold text-slate-300">Camera & Mic Off</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">Click "Join Call" to test your video & talk with players in the lobby.</div>
+                </div>
+              </div>
+
+              <!-- Lobby Media Controls -->
+              <div class="flex items-center justify-center gap-2 flex-wrap">
+                <button data-media-action="toggle-mic" class="media-mic-btn hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">
+                  🎤 Mic On
+                </button>
+                <button data-media-action="toggle-cam" class="media-cam-btn hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">
+                  📹 Cam On
+                </button>
+                <button data-media-action="toggle-deafen" class="media-deafen-btn hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">
+                  🔊 Audio On
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Player Seats & Color Selection -->
+          <div class="lg:col-span-6 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Players & Color Seats</span>
+                <span class="text-[11px] text-slate-400">Click an open seat to switch color</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="lobby-seats-grid"></div>
+            </div>
+
+            <div>
+              <div id="lobby-host-controls" class="flex flex-col gap-2">
+                <p class="text-[11px] text-slate-400">Host can add AI bots to open seats or start once at least 2 seats are filled.</p>
+                <button id="btn-start-online" class="btn-emerald w-full py-3 rounded-xl font-bold text-sm text-white">
+                  Start Match 🚀
+                </button>
+              </div>
+              <div id="lobby-guest-waiting" class="hidden text-center py-3 rounded-xl bg-blue-500/10 border border-blue-500/20 text-xs text-blue-300 font-medium animate-pulse">
+                Waiting for the room host to start the match...
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- VIEW 2: ACTIVE GAME SCREEN                                -->
+  <!-- ========================================================= -->
+  <div id="view-game" class="hidden min-h-screen flex flex-col">
+    <!-- Top Game Navbar + Meeting Controls Toolbar -->
+    <header class="glass sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80">
+      <div class="flex items-center gap-2">
+        <span class="font-display font-extrabold text-lg bg-gradient-to-r from-red-400 via-amber-300 to-blue-400 bg-clip-text text-transparent">
+          LUDO ARENA
+        </span>
+        <div id="game-room-badge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-xs font-mono font-bold text-blue-300">
+          <span id="game-room-code-text">-----</span>
+          <button id="btn-game-copy-code" title="Copy Room Code" class="hover:text-white transition">📋</button>
+        </div>
+        <span id="game-mode-badge" class="px-2 py-0.5 rounded-md bg-slate-800 text-[11px] font-semibold text-slate-300">Offline</span>
+      </div>
+
+      <!-- Meeting Controls Toolbar (Online Mode) -->
+      <div id="game-meeting-toolbar" class="hidden items-center gap-1.5 bg-slate-900/85 border border-slate-700/80 rounded-xl px-2 py-1 flex-wrap">
+        <button data-media-action="toggle-join" class="media-join-btn px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white transition">
+          📹 Join Call
+        </button>
+        <button data-media-action="toggle-mic" class="media-mic-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition">
+          🎤 Mic
+        </button>
+        <button data-media-action="toggle-cam" class="media-cam-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition">
+          📹 Cam
+        </button>
+        <button data-media-action="toggle-deafen" class="media-deafen-btn hidden px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200 transition">
+          🔊 Audio
+        </button>
+        <!-- Layout Switcher -->
+        <div class="flex items-center bg-slate-950/70 rounded-lg p-0.5 border border-slate-700/60 ml-1">
+          <button data-layout="dock" title="Dock Video Beside Board" class="layout-btn px-2 py-1 rounded text-[10px] font-bold bg-blue-600 text-white">Dock</button>
+          <button data-layout="compact" title="Compact Video Strip Above Board" class="layout-btn px-2 py-1 rounded text-[10px] font-bold text-slate-400 hover:text-white">Strip</button>
+          <button data-layout="spotlight" title="Spotlight Expanded Video" class="layout-btn px-2 py-1 rounded text-[10px] font-bold text-slate-400 hover:text-white">Spotlight</button>
+        </div>
+      </div>
+
+      <!-- Right Controls: SFX + Exit -->
+      <div class="flex items-center gap-1.5">
+        <button id="btn-toggle-sfx" title="Toggle Sound Effects" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+          🔔 SFX
+        </button>
+        <button id="btn-exit-game" class="px-3 py-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 border border-red-500/30 text-xs font-bold text-red-300">
+          Exit
+        </button>
+      </div>
+    </header>
+
+    <!-- Compact Top Video Strip Mount (Used when layout === 'compact') -->
+    <div id="compact-video-mount" class="hidden w-full max-w-7xl mx-auto px-3 sm:px-5 pt-3"></div>
+
+    <!-- Main Game Content -->
+    <main class="flex-1 w-full max-w-[1380px] mx-auto p-3 sm:p-4 lg:p-5 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-5">
+
+      <!-- Left/Center Column: Player Cards + Board -->
+      <div class="w-full lg:flex-1 flex flex-col items-center">
+        <!-- Top 2 Player Cards (Red & Green) -->
+        <div class="w-full max-w-[min(94vw,590px)] grid grid-cols-2 gap-2.5 mb-2.5">
+          <div id="player-card-0" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
+          <div id="player-card-1" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
+        </div>
+
+        <!-- 15x15 Ludo Board -->
+        <div id="board-wrapper" class="board-wrapper">
+          <div id="ludo-board-grid" class="ludo-grid"></div>
+          <div id="token-layer" class="token-layer"></div>
+        </div>
+
+        <!-- Bottom 2 Player Cards (Blue bottom-left, Yellow bottom-right) -->
+        <div class="w-full max-w-[min(94vw,590px)] grid grid-cols-2 gap-2.5 mt-2.5">
+          <div id="player-card-3" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
+          <div id="player-card-2" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Meeting Video Panel + Dice Controls + Chat -->
+      <aside class="w-full max-w-[min(94vw,590px)] lg:w-[370px] xl:w-[410px] flex flex-col gap-4 shrink-0">
+
+        <!-- Meeting Video Panel (Docked / Spotlight Mount) -->
+        <div id="docked-video-panel" class="hidden glass rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-200">Meeting Call</span>
+            </div>
+            <span id="meeting-participants-count" class="text-[11px] text-slate-400">0 in call</span>
+          </div>
+          <div id="docked-video-mount"></div>
+        </div>
+
+        <!-- Turn & Dice Control Card -->
+        <div class="glass rounded-2xl p-4 flex flex-col items-center text-center">
+          <div id="turn-banner" class="w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-bold tracking-wide mb-3.5 bg-slate-800/80 text-slate-200 border border-slate-700/70">
+            Waiting for turn...
+          </div>
+
+          <div class="flex items-center justify-center gap-4 w-full mb-3.5">
+            <div id="dice-box" class="dice-box shrink-0 cursor-pointer" title="Click to Roll Dice">
+              <div class="dice-pip" data-pip="0"></div>
+              <div class="dice-pip" data-pip="1"></div>
+              <div class="dice-pip" data-pip="2"></div>
+              <div class="dice-pip" data-pip="3"></div>
+              <div class="dice-pip" data-pip="4"></div>
+              <div class="dice-pip" data-pip="5"></div>
+              <div class="dice-pip" data-pip="6"></div>
+              <div class="dice-pip" data-pip="7"></div>
+              <div class="dice-pip" data-pip="8"></div>
+            </div>
+
+            <div class="flex-1 text-left">
+              <div id="dice-status-title" class="font-display text-lg font-bold text-white">Roll Dice</div>
+              <div id="dice-status-sub" class="text-xs text-slate-400 mt-0.5 leading-snug">
+                Tap Roll or press Spacebar on your turn.
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-roll-dice" class="btn-primary w-full py-3 rounded-xl font-display font-bold text-base text-white tracking-wide">
+            🎲 ROLL DICE
+          </button>
+
+          <div id="rankings-strip" class="hidden w-full mt-3 pt-3 border-t border-slate-700/60 flex items-center justify-center gap-2 flex-wrap text-xs"></div>
+        </div>
+
+        <!-- Room Chat & Quick Reactions -->
+        <div class="glass rounded-2xl p-3.5 flex flex-col h-64 lg:h-72">
+          <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/60">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">💬 Room Chat & Reactions</span>
+            <span id="online-count-badge" class="text-[11px] text-slate-400">Local Match</span>
+          </div>
+
+          <div id="chat-messages" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-xs"></div>
+
+          <!-- Quick Floating Emoji Bar -->
+          <div class="flex items-center justify-between gap-1 my-2 pt-2 border-t border-slate-800">
+            <button data-emoji="🎲" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">🎲</button>
+            <button data-emoji="🔥" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">🔥</button>
+            <button data-emoji="😂" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">😂</button>
+            <button data-emoji="😱" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">😱</button>
+            <button data-emoji="👏" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">👏</button>
+            <button data-emoji="👑" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition">👑</button>
+          </div>
+
+          <form id="chat-form" class="flex gap-2">
+            <input id="chat-input" type="text" maxlength="120" placeholder="Send a message..."
+              class="flex-1 bg-slate-900/80 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition">
+              Send
+            </button>
+          </form>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Shared Persistent Video Grid Element (moved seamlessly between Lobby, Docked, and Compact mounts) -->
+  <div id="video-grid-storage" class="hidden">
+    <div id="shared-video-grid" class="meeting-grid-dock"></div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: VICTORY PODIUM                                     -->
+  <!-- ========================================================= -->
+  <div id="modal-victory" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border border-amber-400/30 shadow-2xl">
+      <div class="text-5xl mb-3">🏆</div>
+      <h2 class="font-display text-3xl font-extrabold text-white">Match Complete!</h2>
+      <p id="victory-subtitle" class="text-slate-300 text-sm mt-1 mb-5">Congratulations to the winners!</p>
+      <div id="victory-podium" class="space-y-2.5 mb-6 text-left"></div>
+      <div class="flex gap-3">
+        <button id="btn-play-again" class="btn-emerald flex-1 py-3 rounded-xl font-bold text-sm text-white">
+          Play Again 🔄
+        </button>
+        <button id="btn-victory-home" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-sm text-slate-200 transition">
+          Back to Menu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: CONFIRMATION DIALOG                                -->
+  <!-- ========================================================= -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass rounded-2xl p-6 max-w-sm w-full text-center">
+      <h3 id="confirm-title" class="font-display text-xl font-bold text-white mb-2">Leave Game?</h3>
+      <p id="confirm-desc" class="text-slate-400 text-sm mb-5">Are you sure you want to exit the current match?</p>
+      <div class="flex gap-3">
+        <button id="btn-confirm-cancel" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-200">Cancel</button>
+        <button id="btn-confirm-ok" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white">Leave</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * LUDO ARENA — Complete Single-File Multiplayer Ludo + Video/Voice Meet
+     *************************************************************************/
+
+    // =========================================================================
+    // 1. CONSTANTS & CLASSIC 15x15 LUDO GEOMETRY
+    // =========================================================================
+    const COLORS = [
+      { id: 0, key: 'red',    name: 'Red',    hex: '#ef4444', bgClass: 'bg-red-500',    borderClass: 'border-red-500',    startIdx: 0  },
+      { id: 1, key: 'green',  name: 'Green',  hex: '#22c55e', bgClass: 'bg-green-500',  borderClass: 'border-green-500',  startIdx: 13 },
+      { id: 2, key: 'yellow', name: 'Yellow', hex: '#eab308', bgClass: 'bg-yellow-500', borderClass: 'border-yellow-500', startIdx: 26 },
+      { id: 3, key: 'blue',   name: 'Blue',   hex: '#3b82f6', bgClass: 'bg-blue-500',   borderClass: 'border-blue-500',   startIdx: 39 }
+    ];
+
+    const MAIN_TRACK = [
+      [6,1], [6,2], [6,3], [6,4], [6,5],
+      [5,6], [4,6], [3,6], [2,6], [1,6], [0,6],
+      [0,7], [0,8],
+      [1,8], [2,8], [3,8], [4,8], [5,8],
+      [6,9], [6,10], [6,11], [6,12], [6,13], [6,14],
+      [7,14], [8,14],
+      [8,13], [8,12], [8,11], [8,10], [8,9],
+      [9,8], [10,8], [11,8], [12,8], [13,8], [14,8],
+      [14,7], [14,6],
+      [13,6], [12,6], [11,6], [10,6], [9,6],
+      [8,5], [8,4], [8,3], [8,2], [8,1], [8,0],
+      [7,0], [6,0]
+    ];
+
+    const SAFE_TRACK_INDICES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+
+    const HOME_LANES = [
+      [[7,1], [7,2], [7,3], [7,4], [7,5]],
+      [[1,7], [2,7], [3,7], [4,7], [5,7]],
+      [[7,13], [7,12], [7,11], [7,10], [7,9]],
+      [[13,7], [12,7], [11,7], [10,7], [9,7]]
+    ];
+
+    const YARD_SPOTS = [
+      [[1.75, 1.75], [1.75, 3.25], [3.25, 1.75], [3.25, 3.25]],
+      [[1.75, 10.75], [1.75, 12.25], [3.25, 10.75], [3.25, 12.25]],
+      [[10.75, 10.75], [10.75, 12.25], [12.25, 10.75], [12.25, 12.25]],
+      [[10.75, 1.75], [10.75, 3.25], [12.25, 1.75], [12.25, 3.25]]
+    ];
+
+    const FINISH_SPOTS = [
+      [7.0, 6.18],
+      [6.18, 7.0],
+      [7.0, 7.82],
+      [7.82, 7.0]
+    ];
+
+    const DICE_PIPS = {
+      1: [4],
+      2: [2, 6],
+      3: [2, 4, 6],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8]
+    };
+
+    const PEER_PREFIX = 'ludo-meet-';
+    const PEER_CONFIG = {
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun2.l.google.com:19302' }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 2. WEB AUDIO API SOUND EFFECTS ENGINE
+    // =========================================================================
+    const SFX = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      tone(freq, duration = 0.1, type = 'sine', vol = 0.14, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime + delay);
+          gain.gain.setValueAtTime(0.001, this.ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(vol, this.ctx.currentTime + delay + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + delay + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(this.ctx.currentTime + delay);
+          osc.stop(this.ctx.currentTime + delay + duration + 0.02);
+        } catch (e) {}
+      },
+      diceRoll() {
+        for (let i = 0; i < 6; i++) {
+          this.tone(240 + Math.random() * 220, 0.045, 'triangle', 0.12, i * 0.065);
+        }
+      },
+      step(stepIndex = 0) {
+        this.tone(380 + stepIndex * 32, 0.07, 'sine', 0.14);
+      },
+      exitYard() {
+        this.tone(440, 0.09, 'triangle', 0.16, 0);
+        this.tone(660, 0.14, 'triangle', 0.16, 0.08);
+      },
+      capture() {
+        this.tone(520, 0.09, 'sawtooth', 0.12, 0);
+        this.tone(310, 0.12, 'sawtooth', 0.12, 0.07);
+        this.tone(180, 0.18, 'square', 0.10, 0.14);
+      },
+      finish() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          this.tone(f, 0.18, 'triangle', 0.16, i * 0.08);
+        });
+      },
+      win() {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+          this.tone(f, 0.28, 'triangle', 0.18, i * 0.11);
+        });
+      },
+      chat() {
+        this.tone(720, 0.06, 'sine', 0.07);
+      }
+    };
+
+    // =========================================================================
+    // 3. APPLICATION STATE
+    // =========================================================================
+    const app = {
+      view: 'home', // 'home' | 'lobby' | 'game'
+      mode: 'offline', // 'offline' | 'online'
+      isHost: false,
+      roomCode: '',
+      myName: localStorage.getItem('ludo_player_name') || `Player${Math.floor(100 + Math.random() * 899)}`,
+      myPeerId: null,
+      mySeat: 0,
+
+      offlineSeats: [
+        { type: 'human', name: 'You' },
+        { type: 'bot',   name: 'Green Bot' },
+        { type: 'bot',   name: 'Yellow Bot' },
+        { type: 'bot',   name: 'Blue Bot' }
+      ],
+
+      // Room lobby & live media states per seat
+      // { name, type: 'human'|'bot', peerId, inCall, muted, camOn }
+      roomSeats: [null, null, null, null],
+
+      game: null,
+      isAnimating: false,
+      aiTimer: null,
+
+      // PeerJS Networking
+      peer: null,
+      hostConn: null,
+      guestConns: new Map(),
+
+      // Meeting Video + Voice State
+      media: {
+        inCall: false,
+        muted: false,
+        camOn: false,
+        hasVideoTrack: false,
+        deafened: false,
+        layout: 'dock', // 'dock' | 'compact' | 'spotlight'
+        spotlightPeerId: null,
+        localStream: null,
+        calls: new Map(),         // peerId -> MediaConnection
+        remoteStreams: new Map(), // peerId -> MediaStream
+        analysers: new Map(),     // peerId|'local' -> { ctx, analyser, dataArray }
+        speakingPeers: new Set(),
+        rafId: null
+      }
+    };
+
+    // =========================================================================
+    // 4. UI HELPERS (Toast, Confirm, Clipboard, Floating Reactions)
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'border-blue-500/40 bg-slate-900/95 text-slate-100',
+        success: 'border-emerald-500/50 bg-emerald-950/95 text-emerald-100',
+        warn: 'border-amber-500/50 bg-amber-950/95 text-amber-100',
+        error: 'border-red-500/50 bg-red-950/95 text-red-100'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-xl backdrop-blur-md transition-all duration-300 translate-x-6 opacity-0 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-x-6', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-x-6');
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function copyTextToClipboard(text, successMsg = 'Copied!') {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(textarea);
+        if (ok) { showToast(successMsg, 'success'); return; }
+      } catch (e) {}
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast(successMsg, 'success'))
+          .catch(() => showToast('Copy failed. Please copy manually.', 'warn'));
+      } else {
+        showToast('Copy failed. Please copy manually.', 'warn');
+      }
+    }
+
+    let confirmCallback = null;
+    function showConfirm(title, desc, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-desc').textContent = desc;
+      confirmCallback = onConfirm;
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+    document.getElementById('btn-confirm-cancel').onclick = () => {
+      document.getElementById('modal-confirm').classList.add('hidden');
+      confirmCallback = null;
+    };
+    document.getElementById('btn-confirm-ok').onclick = () => {
+      document.getElementById('modal-confirm').classList.add('hidden');
+      if (confirmCallback) confirmCallback();
+      confirmCallback = null;
+    };
+
+    function spawnFloatingReaction(emoji, peerId = null) {
+      let target = null;
+      if (peerId) {
+        const tileId = peerId === app.myPeerId ? 'video-tile-local' : `video-tile-${peerId}`;
+        target = document.getElementById(tileId);
+      }
+      if (!target) {
+        target = document.getElementById('board-wrapper');
+      }
+      if (!target) return;
+      const el = document.createElement('div');
+      el.className = 'floating-emoji';
+      el.textContent = emoji;
+      target.appendChild(el);
+      setTimeout(() => el.remove(), 1950);
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // =========================================================================
+    // 5. RENDERING THE 15x15 CLASSIC LUDO BOARD
+    // =========================================================================
+    function buildBoardDOM() {
+      const grid = document.getElementById('ludo-board-grid');
+      grid.innerHTML = '';
+
+      const homeLaneMap = new Map();
+      HOME_LANES.forEach((lane, pIdx) => {
+        lane.forEach(([r, c]) => homeLaneMap.set(`${r},${c}`, COLORS[pIdx].key));
+      });
+
+      const startMap = new Map([
+        ['6,1', 'red'], ['1,8', 'green'], ['8,13', 'yellow'], ['13,6', 'blue']
+      ]);
+      const starMap = new Set(['2,6', '6,12', '12,8', '8,2']);
+      const arrowMap = new Map([
+        ['7,0', { color: '#ef4444', rot: 0 }],
+        ['0,7', { color: '#22c55e', rot: 90 }],
+        ['7,14', { color: '#eab308', rot: 180 }],
+        ['14,7', { color: '#3b82f6', rot: 270 }]
+      ]);
+
+      const skip = new Set();
+      const markBlock = (r0, c0, h, w) => {
+        for (let r = r0; r < r0 + h; r++) {
+          for (let c = c0; c < c0 + w; c++) {
+            if (!(r === r0 && c === c0)) skip.add(`${r},${c}`);
+          }
+        }
+      };
+      markBlock(0, 0, 6, 6);
+      markBlock(0, 9, 6, 6);
+      markBlock(9, 9, 6, 6);
+      markBlock(9, 0, 6, 6);
+      markBlock(6, 6, 3, 3);
+
+      for (let r = 0; r < 15; r++) {
+        for (let c = 0; c < 15; c++) {
+          const key = `${r},${c}`;
+          if (skip.has(key)) continue;
+
+          if (r === 0 && c === 0) { grid.appendChild(createYardEl(0)); continue; }
+          if (r === 0 && c === 9) { grid.appendChild(createYardEl(1)); continue; }
+          if (r === 9 && c === 9) { grid.appendChild(createYardEl(2)); continue; }
+          if (r === 9 && c === 0) { grid.appendChild(createYardEl(3)); continue; }
+
+          if (r === 6 && c === 6) {
+            const center = document.createElement('div');
+            center.className = 'center-home';
+            center.innerHTML = `
+              <svg viewBox="0 0 100 100" class="w-full h-full block">
+                <polygon points="0,0 50,50 0,100" fill="#ef4444" stroke="#1e293b" stroke-width="1"/>
+                <polygon points="0,0 100,0 50,50" fill="#22c55e" stroke="#1e293b" stroke-width="1"/>
+                <polygon points="100,0 100,100 50,50" fill="#facc15" stroke="#1e293b" stroke-width="1"/>
+                <polygon points="0,100 100,100 50,50" fill="#3b82f6" stroke="#1e293b" stroke-width="1"/>
+                <circle cx="50" cy="50" r="14" fill="#ffffff" stroke="#1e293b" stroke-width="1.5"/>
+                <text x="50" y="54.5" text-anchor="middle" font-size="13" font-weight="800" fill="#0f172a">★</text>
+              </svg>
+            `;
+            grid.appendChild(center);
+            continue;
+          }
+
+          const cell = document.createElement('div');
+          cell.className = 'cell bg-slate-50';
+
+          if (homeLaneMap.has(key)) {
+            cell.classList.remove('bg-slate-50');
+            cell.classList.add(`path-${homeLaneMap.get(key)}`);
+          }
+
+          if (startMap.has(key)) {
+            cell.classList.remove('bg-slate-50');
+            cell.classList.add(`path-${startMap.get(key)}`);
+            cell.innerHTML = `<svg viewBox="0 0 24 24" class="w-[62%] h-[62%] text-white/95 drop-shadow-sm" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`;
+          } else if (starMap.has(key)) {
+            cell.classList.add('bg-slate-200/80');
+            cell.innerHTML = `<svg viewBox="0 0 24 24" class="w-[62%] h-[62%] text-slate-500" fill="currentColor"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`;
+          } else if (arrowMap.has(key)) {
+            const arr = arrowMap.get(key);
+            cell.innerHTML = `<svg viewBox="0 0 24 24" style="transform: rotate(${arr.rot}deg); color: ${arr.color};" class="w-[58%] h-[58%]" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>`;
+          }
+
+          grid.appendChild(cell);
+        }
+      }
+    }
+
+    function createYardEl(playerIdx) {
+      const c = COLORS[playerIdx];
+      const yard = document.createElement('div');
+      yard.id = `yard-${playerIdx}`;
+      yard.className = `yard yard-${c.key}`;
+      yard.innerHTML = `
+        <div class="yard-inner">
+          <div class="yard-spot" style="background:${c.hex}33; border: 2px solid ${c.hex}77;"></div>
+          <div class="yard-spot" style="background:${c.hex}33; border: 2px solid ${c.hex}77;"></div>
+          <div class="yard-spot" style="background:${c.hex}33; border: 2px solid ${c.hex}77;"></div>
+          <div class="yard-spot" style="background:${c.hex}33; border: 2px solid ${c.hex}77;"></div>
+        </div>
+      `;
+      return yard;
+    }
+
+    // =========================================================================
+    // 6. LUDO GAME ENGINE & RULES
+    // =========================================================================
+    function createInitialGameState(seats) {
+      const players = seats.map((s, idx) => {
+        if (!s) return { active: false, name: '', type: 'off', peerId: null, tokens: [-1, -1, -1, -1], finished: false };
+        return {
+          active: true,
+          name: s.name || COLORS[idx].name,
+          type: s.type,
+          peerId: s.peerId || null,
+          tokens: [-1, -1, -1, -1],
+          finished: false
+        };
+      });
+      return {
+        players,
+        turn: players.findIndex(p => p.active),
+        dice: 1,
+        phase: 'ROLL',
+        consecutiveSixes: 0,
+        rankings: []
+      };
+    }
+
+    function getGlobalTrackIdx(playerIdx, relPos) {
+      if (relPos < 0 || relPos > 50) return -1;
+      return (COLORS[playerIdx].startIdx + relPos) % 52;
+    }
+
+    function getValidTokenMoves(game, playerIdx, diceVal) {
+      const player = game.players[playerIdx];
+      if (!player || !player.active || player.finished) return [];
+      const valid = [];
+      for (let t = 0; t < 4; t++) {
+        const pos = player.tokens[t];
+        if (pos === -1) {
+          if (diceVal === 6) valid.push(t);
+        } else if (pos < 56 && pos + diceVal <= 56) {
+          valid.push(t);
+        }
+      }
+      return valid;
+    }
+
+    function getNextActivePlayer(game, currentIdx) {
+      for (let offset = 1; offset <= 4; offset++) {
+        const idx = (currentIdx + offset) % 4;
+        if (game.players[idx].active && !game.players[idx].finished) return idx;
+      }
+      return currentIdx;
+    }
+
+    function countRemainingUnfinished(game) {
+      return game.players.filter(p => p.active && !p.finished).length;
+    }
+
+    function getTokenCoords(playerIdx, tokenIdx, pos) {
+      if (pos === -1) {
+        const [r, c] = YARD_SPOTS[playerIdx][tokenIdx];
+        return { row: r, col: c, groupKey: `yard-${playerIdx}-${tokenIdx}` };
+      }
+      if (pos >= 0 && pos <= 50) {
+        const gIdx = getGlobalTrackIdx(playerIdx, pos);
+        const [r, c] = MAIN_TRACK[gIdx];
+        return { row: r, col: c, groupKey: `track-${gIdx}` };
+      }
+      if (pos >= 51 && pos <= 55) {
+        const [r, c] = HOME_LANES[playerIdx][pos - 51];
+        return { row: r, col: c, groupKey: `home-${playerIdx}-${pos}` };
+      }
+      const [r, c] = FINISH_SPOTS[playerIdx];
+      return { row: r, col: c, groupKey: `finish-${playerIdx}` };
+    }
+
+    function initTokenElements() {
+      const layer = document.getElementById('token-layer');
+      layer.innerHTML = '';
+      if (!app.game) return;
+
+      for (let p = 0; p < 4; p++) {
+        if (!app.game.players[p].active) continue;
+        for (let t = 0; t < 4; t++) {
+          const el = document.createElement('div');
+          el.id = `token-${p}-${t}`;
+          el.className = `token token-${COLORS[p].key}`;
+          el.innerHTML = `<div class="token-body"></div>`;
+          el.onclick = () => onTokenClicked(p, t);
+          layer.appendChild(el);
+        }
+      }
+    }
+
+    function renderTokens(highlightValid = true) {
+      if (!app.game) return;
+      const g = app.game;
+
+      const movableSet = new Set();
+      if (highlightValid && g.phase === 'MOVE' && !app.isAnimating && canLocalControlSeat(g.turn)) {
+        getValidTokenMoves(g, g.turn, g.dice).forEach(t => movableSet.add(`${g.turn}-${t}`));
+      }
+
+      const groups = new Map();
+      for (let p = 0; p < 4; p++) {
+        if (!g.players[p].active) continue;
+        for (let t = 0; t < 4; t++) {
+          const pos = g.players[p].tokens[t];
+          const coord = getTokenCoords(p, t, pos);
+          if (!groups.has(coord.groupKey)) groups.set(coord.groupKey, []);
+          groups.get(coord.groupKey).push({ p, t, pos, coord });
+        }
+      }
+
+      groups.forEach((items) => {
+        const count = items.length;
+        items.forEach((item, idx) => {
+          const el = document.getElementById(`token-${item.p}-${item.t}`);
+          if (!el) return;
+
+          let offsetX = 0, offsetY = 0, scale = 1;
+          if (count === 2) {
+            offsetX = idx === 0 ? -1.1 : 1.1;
+            scale = 0.84;
+          } else if (count === 3) {
+            const pts = [[-1.1, -0.8], [1.1, -0.8], [0, 1.0]];
+            offsetX = pts[idx][0]; offsetY = pts[idx][1]; scale = 0.78;
+          } else if (count >= 4) {
+            const col = idx % 2;
+            const row = Math.floor(idx / 2) % 2;
+            offsetX = col === 0 ? -1.1 : 1.1;
+            offsetY = row === 0 ? -1.1 : 1.1;
+            scale = 0.72;
+          }
+
+          const leftPct = ((item.coord.col + 0.5) / 15) * 100 + offsetX;
+          const topPct = ((item.coord.row + 0.5) / 15) * 100 + offsetY;
+
+          el.style.left = `${leftPct}%`;
+          el.style.top = `${topPct}%`;
+          el.style.transform = `translate(-50%, -50%) scale(${scale})`;
+
+          const isMovable = movableSet.has(`${item.p}-${item.t}`);
+          el.classList.toggle('movable', isMovable);
+          el.style.zIndex = isMovable ? 50 : (item.p === g.turn ? 32 : 25);
+        });
+      });
+    }
+
+    function renderDice(val, rolling = false) {
+      const box = document.getElementById('dice-box');
+      box.classList.toggle('dice-rolling', rolling);
+      const activePips = DICE_PIPS[val] || DICE_PIPS[1];
+      box.querySelectorAll('.dice-pip').forEach(pip => {
+        pip.classList.toggle('show', activePips.includes(Number(pip.dataset.pip)));
+      });
+    }
+
+    function canLocalControlSeat(seatIdx) {
+      if (!app.game || !app.game.players[seatIdx]) return false;
+      const p = app.game.players[seatIdx];
+      if (!p.active || p.type !== 'human') return false;
+      if (app.mode === 'offline') return true;
+      return seatIdx === app.mySeat;
+    }
+
+    // =========================================================================
+    // 7. TURN EXECUTION, ANIMATION & AI BOT LOGIC
+    // =========================================================================
+    function onRollButtonClicked() {
+      if (!app.game || app.isAnimating || app.game.phase !== 'ROLL') return;
+      if (!canLocalControlSeat(app.game.turn)) return;
+
+      SFX.init();
+      if (app.mode === 'online' && !app.isHost) {
+        sendToHost({ type: 'ROLL_REQUEST' });
+      } else {
+        executeRoll(app.game.turn);
+      }
+    }
+
+    function onTokenClicked(playerIdx, tokenIdx) {
+      if (!app.game || app.isAnimating || app.game.phase !== 'MOVE') return;
+      if (playerIdx !== app.game.turn || !canLocalControlSeat(playerIdx)) return;
+      if (!getValidTokenMoves(app.game, playerIdx, app.game.dice).includes(tokenIdx)) return;
+
+      if (app.mode === 'online' && !app.isHost) {
+        sendToHost({ type: 'MOVE_REQUEST', tokenIdx });
+      } else {
+        executeMove(playerIdx, tokenIdx);
+      }
+    }
+
+    function executeRoll(seatIdx) {
+      const g = app.game;
+      if (!g || g.phase !== 'ROLL' || g.turn !== seatIdx) return;
+
+      const rollVal = Math.floor(Math.random() * 6) + 1;
+      g.dice = rollVal;
+
+      let nextSixes = rollVal === 6 ? g.consecutiveSixes + 1 : 0;
+      let forfeited = false, autoPass = false, autoMoveToken = null;
+
+      if (nextSixes >= 3) {
+        forfeited = true;
+        g.consecutiveSixes = 0;
+        g.turn = getNextActivePlayer(g, seatIdx);
+        g.phase = 'ROLL';
+      } else {
+        g.consecutiveSixes = nextSixes;
+        const valid = getValidTokenMoves(g, seatIdx, rollVal);
+        if (valid.length === 0) {
+          autoPass = true;
+          g.consecutiveSixes = 0;
+          g.turn = getNextActivePlayer(g, seatIdx);
+          g.phase = 'ROLL';
+        } else {
+          g.phase = 'MOVE';
+          if (g.players[seatIdx].type === 'human' && valid.length === 1) {
+            autoMoveToken = valid[0];
+          }
+        }
+      }
+
+      const event = { kind: 'ROLL', seat: seatIdx, value: rollVal, forfeited, autoPass };
+      if (app.mode === 'online' && app.isHost) broadcastState(event);
+
+      handleGameEvent(event, () => {
+        if (autoMoveToken !== null && (app.mode === 'offline' || app.isHost)) {
+          setTimeout(() => executeMove(seatIdx, autoMoveToken), 260);
+        } else {
+          scheduleBotIfNeeded();
+        }
+      });
+    }
+
+    function executeMove(seatIdx, tokenIdx) {
+      const g = app.game;
+      if (!g || g.phase !== 'MOVE' || g.turn !== seatIdx) return;
+      if (!getValidTokenMoves(g, seatIdx, g.dice).includes(tokenIdx)) return;
+
+      const player = g.players[seatIdx];
+      const fromPos = player.tokens[tokenIdx];
+      const toPos = fromPos === -1 ? 0 : fromPos + g.dice;
+      player.tokens[tokenIdx] = toPos;
+
+      const captured = [];
+      if (toPos >= 0 && toPos <= 50) {
+        const destGlobal = getGlobalTrackIdx(seatIdx, toPos);
+        if (!SAFE_TRACK_INDICES.has(destGlobal)) {
+          for (let opp = 0; opp < 4; opp++) {
+            if (opp === seatIdx || !g.players[opp].active) continue;
+            for (let ot = 0; ot < 4; ot++) {
+              const oPos = g.players[opp].tokens[ot];
+              if (oPos >= 0 && oPos <= 50 && getGlobalTrackIdx(opp, oPos) === destGlobal) {
+                g.players[opp].tokens[ot] = -1;
+                captured.push({ seat: opp, tokenIdx: ot });
+              }
+            }
+          }
+        }
+      }
+
+      const reachedFinish = (toPos === 56);
+      let playerCompleted = false;
+      if (reachedFinish && player.tokens.every(pos => pos === 56)) {
+        player.finished = true;
+        playerCompleted = true;
+        if (!g.rankings.includes(seatIdx)) g.rankings.push(seatIdx);
+      }
+
+      let matchOver = false;
+      if (countRemainingUnfinished(g) <= 1) {
+        g.players.forEach((p, idx) => {
+          if (p.active && !p.finished && !g.rankings.includes(idx)) g.rankings.push(idx);
+        });
+        g.phase = 'OVER';
+        matchOver = true;
+      } else {
+        const extraTurn = !playerCompleted && (g.dice === 6 || captured.length > 0 || reachedFinish);
+        if (extraTurn) {
+          g.phase = 'ROLL';
+          if (g.dice !== 6) g.consecutiveSixes = 0;
+        } else {
+          g.consecutiveSixes = 0;
+          g.turn = getNextActivePlayer(g, seatIdx);
+          g.phase = 'ROLL';
+        }
+      }
+
+      const event = { kind: 'MOVE', seat: seatIdx, tokenIdx, fromPos, toPos, captured, reachedFinish, playerCompleted, matchOver };
+      if (app.mode === 'online' && app.isHost) broadcastState(event);
+
+      handleGameEvent(event, () => {
+        if (!matchOver) scheduleBotIfNeeded();
+      });
+    }
+
+    function handleGameEvent(event, onDone) {
+      if (!event) {
+        updateGameUI();
+        renderTokens(true);
+        if (onDone) onDone();
+        return;
+      }
+
+      if (event.kind === 'ROLL') {
+        app.isAnimating = true;
+        SFX.diceRoll();
+        renderDice(event.value, true);
+        updateGameUI();
+
+        let ticks = 0;
+        const flicker = setInterval(() => {
+          ticks++;
+          renderDice(Math.floor(Math.random() * 6) + 1, true);
+          if (ticks >= 6) {
+            clearInterval(flicker);
+            renderDice(event.value, false);
+            app.isAnimating = false;
+
+            const pName = app.game.players[event.seat].name;
+            if (event.forfeited) {
+              addChatLog(`⚡ ${pName} rolled three 6s! Turn forfeited.`);
+              showToast(`${pName} rolled three 6s! Turn forfeited.`, 'warn');
+            } else if (event.autoPass) {
+              addChatLog(`🎲 ${pName} rolled ${event.value} — no valid moves.`);
+            }
+            updateGameUI();
+            renderTokens(true);
+            if (onDone) onDone();
+          }
+        }, 65);
+      } else if (event.kind === 'MOVE') {
+        app.isAnimating = true;
+        const player = app.game.players[event.seat];
+        const finalPos = event.toPos;
+        const steps = event.fromPos === -1 ? [0] : Array.from({ length: finalPos - event.fromPos }, (_, i) => event.fromPos + 1 + i);
+
+        let stepIdx = 0;
+        const animateNextStep = () => {
+          if (stepIdx < steps.length) {
+            player.tokens[event.tokenIdx] = steps[stepIdx];
+            if (event.fromPos === -1) SFX.exitYard();
+            else SFX.step(stepIdx);
+            renderTokens(false);
+            stepIdx++;
+            setTimeout(animateNextStep, 150);
+          } else {
+            player.tokens[event.tokenIdx] = finalPos;
+            app.isAnimating = false;
+
+            const pName = player.name;
+            if (event.captured.length > 0) {
+              SFX.capture();
+              const vicNames = event.captured.map(c => app.game.players[c.seat].name).join(', ');
+              addChatLog(`💥 ${pName} captured ${vicNames}! Extra turn!`);
+              showToast(`${pName} captured ${vicNames}!`, 'success');
+            }
+            if (event.reachedFinish) {
+              SFX.finish();
+              addChatLog(`⭐ ${pName} brought a token home!`);
+            }
+            if (event.playerCompleted) {
+              const rank = app.game.rankings.indexOf(event.seat) + 1;
+              addChatLog(`🏅 ${pName} finished in #${rank} place!`);
+            }
+            if (event.matchOver) {
+              SFX.win();
+              showVictoryModal();
+            }
+
+            updateGameUI();
+            renderTokens(true);
+            if (onDone) onDone();
+          }
+        };
+
+        player.tokens[event.tokenIdx] = event.fromPos;
+        renderTokens(false);
+        setTimeout(animateNextStep, 35);
+      }
+    }
+
+    function scheduleBotIfNeeded() {
+      clearTimeout(app.aiTimer);
+      if (!app.game || app.game.phase === 'OVER') return;
+      if (app.mode === 'online' && !app.isHost) return;
+
+      const current = app.game.players[app.game.turn];
+      if (!current || !current.active || current.type !== 'bot') return;
+
+      if (app.game.phase === 'ROLL') {
+        app.aiTimer = setTimeout(() => executeRoll(app.game.turn), 700);
+      } else if (app.game.phase === 'MOVE') {
+        app.aiTimer = setTimeout(() => {
+          const valid = getValidTokenMoves(app.game, app.game.turn, app.game.dice);
+          if (valid.length === 0) return;
+          executeMove(app.game.turn, chooseBestBotMove(app.game, app.game.turn, app.game.dice, valid));
+        }, 600);
+      }
+    }
+
+    function chooseBestBotMove(game, seatIdx, diceVal, validTokens) {
+      let bestToken = validTokens[0], bestScore = -9999;
+      for (const t of validTokens) {
+        const from = game.players[seatIdx].tokens[t];
+        const to = from === -1 ? 0 : from + diceVal;
+        let score = 0;
+
+        if (to === 56) score += 120;
+        if (to >= 0 && to <= 50) {
+          const gIdx = getGlobalTrackIdx(seatIdx, to);
+          if (!SAFE_TRACK_INDICES.has(gIdx)) {
+            for (let opp = 0; opp < 4; opp++) {
+              if (opp === seatIdx || !game.players[opp].active) continue;
+              if (game.players[opp].tokens.some(op => op >= 0 && op <= 50 && getGlobalTrackIdx(opp, op) === gIdx)) {
+                score += 95;
+              }
+            }
+          } else {
+            score += 35;
+          }
+        }
+        if (from === -1) score += 65;
+        if (from <= 50 && to >= 51) score += 55;
+        score += Math.max(0, to) * 0.4 + Math.random() * 4;
+
+        if (score > bestScore) { bestScore = score; bestToken = t; }
+      }
+      return bestToken;
+    }
+
+    // =========================================================================
+    // 8. GAME UI & PLAYER CARDS RENDERING
+    // =========================================================================
+    function updateGameUI() {
+      if (!app.game) return;
+      const g = app.game;
+      const currentColor = COLORS[g.turn];
+      const currentPlayer = g.players[g.turn];
+
+      for (let i = 0; i < 4; i++) {
+        const y = document.getElementById(`yard-${i}`);
+        if (y) y.classList.toggle('yard-active-glow', i === g.turn && g.phase !== 'OVER');
+      }
+
+      for (let i = 0; i < 4; i++) {
+        const card = document.getElementById(`player-card-${i}`);
+        const p = g.players[i];
+        const c = COLORS[i];
+        if (!p || !p.active) {
+          card.innerHTML = `<div class="text-xs text-slate-500 italic w-full text-center py-1">${c.name} — Empty</div>`;
+          card.className = 'glass-light rounded-xl p-2.5 flex items-center opacity-40';
+          continue;
+        }
+
+        const isTurn = (i === g.turn && g.phase !== 'OVER');
+        const finishedCount = p.tokens.filter(pos => pos === 56).length;
+        const roomSeat = app.mode === 'online' ? app.roomSeats[i] : null;
+        const isSpeaking = roomSeat && roomSeat.peerId && (
+          (roomSeat.peerId === app.myPeerId && app.media.speakingPeers.has('local')) ||
+          app.media.speakingPeers.has(roomSeat.peerId)
+        );
+        const rankIdx = g.rankings.indexOf(i);
+
+        let mediaBadge = '';
+        if (roomSeat && roomSeat.inCall) {
+          const micIcon = roomSeat.muted ? '🔇' : '🎙️';
+          const camIcon = roomSeat.camOn ? '📹' : '';
+          mediaBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200">${micIcon}${camIcon}</span>`;
+        }
+
+        card.className = `glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all ${isTurn ? `ring-2 ring-offset-1 ring-offset-slate-950 ${c.borderClass} bg-slate-800/90` : ''} ${isSpeaking ? 'speaking-ring-card' : ''}`;
+        card.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 rounded-lg ${c.bgClass} flex items-center justify-center text-white font-bold text-xs shadow shrink-0">
+              ${p.type === 'bot' ? '🤖' : escapeHtml(p.name.charAt(0).toUpperCase())}
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate flex items-center gap-1">
+                ${escapeHtml(p.name)}
+                ${app.mode === 'online' && i === app.mySeat ? '<span class="text-[9px] text-blue-300">(You)</span>' : ''}
+              </div>
+              <div class="text-[10px] text-slate-400 flex items-center gap-1.5">
+                <span>${c.name}</span><span>•</span><span>🏠 ${finishedCount}/4</span>${mediaBadge}
+              </div>
+            </div>
+          </div>
+          <div class="shrink-0 text-right">
+            ${rankIdx >= 0
+              ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 text-[11px] font-bold">#${rankIdx + 1}</span>`
+              : (isTurn ? `<span class="inline-block w-2.5 h-2.5 rounded-full ${c.bgClass} animate-ping"></span>` : '')}
+          </div>
+        `;
+      }
+
+      const banner = document.getElementById('turn-banner');
+      const rollBtn = document.getElementById('btn-roll-dice');
+      const titleEl = document.getElementById('dice-status-title');
+      const subEl = document.getElementById('dice-status-sub');
+
+      if (g.phase === 'OVER') {
+        banner.textContent = '🏆 Match Finished!';
+        banner.className = 'w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-bold mb-3.5 bg-amber-500/20 text-amber-300 border border-amber-500/40';
+        rollBtn.disabled = true;
+        titleEl.textContent = 'Game Over';
+        subEl.textContent = 'Check the victory podium!';
+      } else {
+        const myTurn = canLocalControlSeat(g.turn);
+        banner.textContent = myTurn
+          ? `⭐ Your Turn (${currentPlayer.name} • ${currentColor.name})`
+          : `${currentPlayer.name}'s Turn (${currentColor.name})`;
+        banner.className = `w-full py-2 px-3 rounded-xl text-xs sm:text-sm font-bold mb-3.5 border ${currentColor.borderClass} bg-slate-900/80 text-white`;
+
+        if (g.phase === 'ROLL') {
+          rollBtn.disabled = !myTurn || app.isAnimating;
+          titleEl.textContent = myTurn ? 'Your Roll!' : (currentPlayer.type === 'bot' ? 'Bot Rolling...' : 'Waiting...');
+          subEl.textContent = myTurn ? 'Click Roll Dice or press Spacebar.' : `${currentPlayer.name} is rolling the dice.`;
+        } else if (g.phase === 'MOVE') {
+          rollBtn.disabled = true;
+          titleEl.textContent = `Rolled a ${g.dice}!`;
+          subEl.textContent = myTurn ? 'Tap a glowing token on the board.' : `${currentPlayer.name} is choosing a token...`;
+        }
+      }
+
+      const rStrip = document.getElementById('rankings-strip');
+      if (g.rankings.length > 0) {
+        rStrip.classList.remove('hidden');
+        const medals = ['🥇', '🥈', '🥉', '4️⃣'];
+        rStrip.innerHTML = g.rankings.map((sIdx, r) =>
+          `<span class="px-2 py-0.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 font-semibold">${medals[r] || ''} ${escapeHtml(g.players[sIdx].name)}</span>`
+        ).join('');
+      } else {
+        rStrip.classList.add('hidden');
+      }
+
+      // Refresh metadata on video tiles (turn highlights, names, speaking rings)
+      updateVideoTileMetadata();
+    }
+
+    function showVictoryModal() {
+      const g = app.game;
+      const podium = document.getElementById('victory-podium');
+      const medals = ['🥇 1st Place', '🥈 2nd Place', '🥉 3rd Place', '4th Place'];
+      podium.innerHTML = g.rankings.map((sIdx, r) => {
+        const p = g.players[sIdx];
+        const c = COLORS[sIdx];
+        return `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-slate-700/70">
+            <div class="flex items-center gap-3">
+              <span class="w-3.5 h-3.5 rounded-full ${c.bgClass}"></span>
+              <span class="font-bold text-sm text-white">${escapeHtml(p.name)}</span>
+            </div>
+            <span class="text-xs font-bold ${r === 0 ? 'text-amber-300' : 'text-slate-400'}">${medals[r] || ''}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('btn-play-again').classList.toggle('hidden', app.mode === 'online' && !app.isHost);
+      document.getElementById('modal-victory').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 9. CHAT & FLOATING REACTIONS
+    // =========================================================================
+    function addChatMessage(sender, text, colorKey = null) {
+      const box = document.getElementById('chat-messages');
+      const colorMap = { red: 'text-red-400', green: 'text-green-400', yellow: 'text-yellow-400', blue: 'text-blue-400' };
+      const el = document.createElement('div');
+      el.className = 'bg-slate-900/65 rounded-xl px-2.5 py-1.5 border border-slate-800/80 break-words';
+      el.innerHTML = `<span class="font-bold ${colorMap[colorKey] || 'text-blue-300'}">${escapeHtml(sender)}:</span> <span class="text-slate-200">${escapeHtml(text)}</span>`;
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function addChatLog(text) {
+      const box = document.getElementById('chat-messages');
+      const el = document.createElement('div');
+      el.className = 'text-[11px] text-slate-400 italic px-1';
+      el.textContent = text;
+      box.appendChild(el);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function sendChat(text, isReaction = false) {
+      const clean = text.trim();
+      if (!clean) return;
+      if (app.mode === 'offline') {
+        const seat = app.game ? app.game.turn : 0;
+        addChatMessage(app.myName, clean, COLORS[seat].key);
+        if (isReaction) spawnFloatingReaction(clean);
+        SFX.chat();
+      } else if (app.isHost) {
+        const msg = {
+          type: 'CHAT_BROADCAST',
+          sender: app.myName,
+          text: clean,
+          colorKey: COLORS[app.mySeat]?.key,
+          peerId: app.myPeerId,
+          isReaction
+        };
+        broadcastRaw(msg);
+        addChatMessage(msg.sender, msg.text, msg.colorKey);
+        if (isReaction) spawnFloatingReaction(clean, app.myPeerId);
+        SFX.chat();
+      } else {
+        sendToHost({ type: 'CHAT', text: clean, isReaction });
+      }
+    }
+
+    // =========================================================================
+    // 10. MULTIPLAYER NETWORKING (PeerJS — Serverless for GitHub Pages)
+    // =========================================================================
+    function createOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        showToast('PeerJS failed to load. Please check your internet connection.', 'error');
+        return;
+      }
+      savePlayerName();
+      cleanupNetwork();
+
+      app.mode = 'online';
+      app.isHost = true;
+      app.roomCode = generateRoomCode();
+      const hostPeerId = `${PEER_PREFIX}${app.roomCode}`;
+
+      showToast('Creating room...', 'info');
+      app.peer = new Peer(hostPeerId, PEER_CONFIG);
+
+      app.peer.on('open', (id) => {
+        app.myPeerId = id;
+        app.mySeat = 0;
+        app.roomSeats = [
+          { name: app.myName, type: 'human', peerId: id, inCall: false, muted: false, camOn: false },
+          null, null, null
+        ];
+        openOnlineLobbyUI();
+        showToast(`Room ${app.roomCode} created! Share the code or link.`, 'success');
+      });
+
+      app.peer.on('connection', (conn) => {
+        conn.on('data', (data) => handleHostReceivedData(conn, data));
+        conn.on('close', () => handleGuestDisconnected(conn.peer));
+        conn.on('error', () => handleGuestDisconnected(conn.peer));
+      });
+
+      app.peer.on('call', handleIncomingMediaCall);
+
+      app.peer.on('error', (err) => {
+        if (err.type === 'unavailable-id') {
+          showToast('Code collision, generating a fresh code...', 'warn');
+          createOnlineRoom();
+        } else {
+          showToast(`Network error: ${err.message || err.type}`, 'error');
+        }
+      });
+    }
+
+    function joinOnlineRoom(rawCode) {
+      if (typeof Peer === 'undefined') {
+        showToast('PeerJS failed to load. Check your connection.', 'error');
+        return;
+      }
+      const code = rawCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (code.length < 4) {
+        showToast('Please enter a valid 5-character room code.', 'warn');
+        return;
+      }
+
+      savePlayerName();
+      cleanupNetwork();
+
+      app.mode = 'online';
+      app.isHost = false;
+      app.roomCode = code;
+      const targetHostId = `${PEER_PREFIX}${code}`;
+
+      showToast(`Connecting to room ${code}...`, 'info');
+      app.peer = new Peer(undefined, PEER_CONFIG);
+
+      app.peer.on('open', (id) => {
+        app.myPeerId = id;
+        const conn = app.peer.connect(targetHostId, { reliable: true });
+        app.hostConn = conn;
+
+        const connectTimeout = setTimeout(() => {
+          if (!conn.open) {
+            showToast(`Could not find room "${code}". Verify the code and try again.`, 'error');
+            cleanupNetwork();
+          }
+        }, 8500);
+
+        conn.on('open', () => {
+          clearTimeout(connectTimeout);
+          conn.send({ type: 'JOIN', name: app.myName, peerId: id });
+        });
+
+        conn.on('data', handleGuestReceivedData);
+
+        conn.on('close', () => {
+          showToast('Disconnected from room host.', 'warn');
+          returnToHomeMenu();
+        });
+
+        conn.on('error', () => showToast('Connection to host failed.', 'error'));
+      });
+
+      app.peer.on('call', handleIncomingMediaCall);
+
+      app.peer.on('error', (err) => {
+        showToast(`Connection failed: ${err.type === 'peer-unavailable' ? 'Room not found' : err.type}`, 'error');
+      });
+    }
+
+    function handleHostReceivedData(conn, data) {
+      if (!data || !data.type) return;
+
+      if (data.type === 'JOIN') {
+        if (app.game && app.game.phase !== 'OVER') {
+          conn.send({ type: 'JOIN_REJECTED', reason: 'Match already in progress.' });
+          return;
+        }
+        let seatIdx = app.roomSeats.findIndex(s => s === null);
+        if (seatIdx === -1) seatIdx = app.roomSeats.findIndex(s => s && s.type === 'bot');
+        if (seatIdx === -1) {
+          conn.send({ type: 'JOIN_REJECTED', reason: 'Room is full (4/4 players).' });
+          return;
+        }
+
+        app.guestConns.set(conn.peer, conn);
+        app.roomSeats[seatIdx] = {
+          name: (data.name || 'Player').slice(0, 16),
+          type: 'human',
+          peerId: conn.peer,
+          inCall: false,
+          muted: false,
+          camOn: false
+        };
+        conn.send({ type: 'JOIN_ACCEPTED', seatIdx, roomCode: app.roomCode, roomSeats: app.roomSeats });
+        broadcastLobbySync();
+        renderLobbySeats();
+        showToast(`${app.roomSeats[seatIdx].name} joined the room!`, 'success');
+      }
+      else if (data.type === 'SWITCH_SEAT') {
+        if (app.game && app.game.phase !== 'OVER') return;
+        const targetIdx = data.seatIdx;
+        const currentIdx = app.roomSeats.findIndex(s => s && s.peerId === conn.peer);
+        if (currentIdx !== -1 && targetIdx >= 0 && targetIdx < 4 && app.roomSeats[targetIdx] === null) {
+          app.roomSeats[targetIdx] = app.roomSeats[currentIdx];
+          app.roomSeats[currentIdx] = null;
+          conn.send({ type: 'SEAT_ASSIGNED', seatIdx: targetIdx });
+          broadcastLobbySync();
+          renderLobbySeats();
+          updateVideoTileMetadata();
+        }
+      }
+      else if (data.type === 'ROLL_REQUEST') {
+        const seatIdx = app.roomSeats.findIndex(s => s && s.peerId === conn.peer);
+        if (seatIdx !== -1 && app.game && app.game.turn === seatIdx && app.game.phase === 'ROLL') {
+          executeRoll(seatIdx);
+        }
+      }
+      else if (data.type === 'MOVE_REQUEST') {
+        const seatIdx = app.roomSeats.findIndex(s => s && s.peerId === conn.peer);
+        if (seatIdx !== -1 && app.game && app.game.turn === seatIdx && app.game.phase === 'MOVE') {
+          executeMove(seatIdx, data.tokenIdx);
+        }
+      }
+      else if (data.type === 'CHAT') {
+        const seatIdx = app.roomSeats.findIndex(s => s && s.peerId === conn.peer);
+        if (seatIdx !== -1) {
+          const sender = app.roomSeats[seatIdx].name;
+          const msg = {
+            type: 'CHAT_BROADCAST',
+            sender,
+            text: String(data.text || '').slice(0, 120),
+            colorKey: COLORS[seatIdx].key,
+            peerId: conn.peer,
+            isReaction: !!data.isReaction
+          };
+          broadcastRaw(msg);
+          addChatMessage(msg.sender, msg.text, msg.colorKey);
+          if (msg.isReaction) spawnFloatingReaction(msg.text, conn.peer);
+          SFX.chat();
+        }
+      }
+      else if (data.type === 'MEDIA_STATE') {
+        const seat = app.roomSeats.find(s => s && s.peerId === conn.peer);
+        if (seat) {
+          seat.inCall = !!data.inCall;
+          seat.muted = !!data.muted;
+          seat.camOn = !!data.camOn;
+          if (!seat.inCall) closeMediaCallWith(conn.peer);
+          broadcastLobbySync();
+          renderLobbySeats();
+          syncVideoTiles();
+          if (app.game) updateGameUI();
+        }
+      }
+    }
+
+    function handleGuestDisconnected(peerId) {
+      app.guestConns.delete(peerId);
+      closeMediaCallWith(peerId);
+      const seatIdx = app.roomSeats.findIndex(s => s && s.peerId === peerId);
+      if (seatIdx === -1) return;
+
+      const leftName = app.roomSeats[seatIdx].name;
+      if (app.game && app.game.phase !== 'OVER') {
+        app.roomSeats[seatIdx] = { name: `${leftName} (Bot)`, type: 'bot', peerId: null, inCall: false, muted: false, camOn: false };
+        app.game.players[seatIdx].type = 'bot';
+        app.game.players[seatIdx].name = `${leftName} (Bot)`;
+        addChatLog(`⚠️ ${leftName} disconnected — AI Bot took over.`);
+        showToast(`${leftName} disconnected. AI Bot took over.`, 'warn');
+        broadcastState(null);
+        updateGameUI();
+        syncVideoTiles();
+        scheduleBotIfNeeded();
+      } else {
+        app.roomSeats[seatIdx] = null;
+        broadcastLobbySync();
+        renderLobbySeats();
+        syncVideoTiles();
+        showToast(`${leftName} left the lobby.`, 'info');
+      }
+    }
+
+    function handleGuestReceivedData(data) {
+      if (!data || !data.type) return;
+
+      if (data.type === 'JOIN_REJECTED') {
+        showToast(data.reason || 'Could not join room.', 'error');
+        cleanupNetwork();
+      }
+      else if (data.type === 'JOIN_ACCEPTED') {
+        app.mySeat = data.seatIdx;
+        app.roomSeats = data.roomSeats;
+        openOnlineLobbyUI();
+        showToast(`Joined room ${app.roomCode} as ${COLORS[app.mySeat].name}!`, 'success');
+      }
+      else if (data.type === 'SEAT_ASSIGNED') {
+        app.mySeat = data.seatIdx;
+        renderLobbySeats();
+        updateVideoTileMetadata();
+      }
+      else if (data.type === 'LOBBY_SYNC') {
+        app.roomSeats = data.roomSeats;
+        // Close any remote call if peer left the call
+        app.media.calls.forEach((_, pid) => {
+          const seat = app.roomSeats.find(s => s && s.peerId === pid);
+          if (!seat || !seat.inCall) closeMediaCallWith(pid);
+        });
+        renderLobbySeats();
+        syncVideoTiles();
+        if (app.game) updateGameUI();
+        updateOnlineCountBadge();
+      }
+      else if (data.type === 'GAME_START') {
+        app.roomSeats = data.roomSeats;
+        app.game = data.game;
+        enterGameScreen();
+      }
+      else if (data.type === 'STATE_SYNC') {
+        app.roomSeats = data.roomSeats;
+        app.game = data.game;
+        handleGameEvent(data.event);
+      }
+      else if (data.type === 'CHAT_BROADCAST') {
+        addChatMessage(data.sender, data.text, data.colorKey);
+        if (data.isReaction) spawnFloatingReaction(data.text, data.peerId);
+        SFX.chat();
+      }
+    }
+
+    function sendToHost(payload) {
+      if (app.hostConn && app.hostConn.open) app.hostConn.send(payload);
+    }
+
+    function broadcastRaw(payload) {
+      app.guestConns.forEach(conn => { if (conn.open) conn.send(payload); });
+    }
+
+    function broadcastLobbySync() {
+      broadcastRaw({ type: 'LOBBY_SYNC', roomSeats: app.roomSeats });
+      updateOnlineCountBadge();
+    }
+
+    function broadcastState(event) {
+      broadcastRaw({ type: 'STATE_SYNC', roomSeats: app.roomSeats, game: app.game, event });
+    }
+
+    function cleanupNetwork() {
+      leaveMediaCall(true);
+      clearTimeout(app.aiTimer);
+      app.guestConns.forEach(c => { try { c.close(); } catch (e) {} });
+      app.guestConns.clear();
+      if (app.hostConn) { try { app.hostConn.close(); } catch (e) {} app.hostConn = null; }
+      if (app.peer) { try { app.peer.destroy(); } catch (e) {} app.peer = null; }
+      app.myPeerId = null;
+    }
+
+    // =========================================================================
+    // 11. MEETING-STYLE VIDEO + VOICE CALL (WebRTC Mesh + Persistent Tiles)
+    // =========================================================================
+    async function toggleJoinMediaCall() {
+      if (app.media.inCall) {
+        leaveMediaCall(false);
+        return;
+      }
+      if (app.mode !== 'online' || !app.peer) {
+        showToast('Video & Voice meeting is available in Online Rooms.', 'info');
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Camera/Mic API unavailable here. Host on HTTPS (GitHub Pages) for Video & Voice calls.', 'error');
+        return;
+      }
+
+      let stream = null;
+      let hasVideo = false;
+
+      // Try Camera + Microphone first
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 480 }, height: { ideal: 360 }, facingMode: 'user' },
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        hasVideo = stream.getVideoTracks().length > 0;
+      } catch (videoErr) {
+        // Graceful fallback to Audio-Only
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: false,
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+          hasVideo = false;
+          showToast('Camera unavailable or denied — joined in Audio-Only mode.', 'warn');
+        } catch (audioErr) {
+          let msg = 'Could not access Camera or Microphone.';
+          if (audioErr.name === 'NotAllowedError' || audioErr.name === 'SecurityError') {
+            msg = 'Camera & Mic permissions were blocked. Allow access in your browser settings.';
+          } else if (audioErr.name === 'NotFoundError') {
+            msg = 'No microphone or camera found on this device.';
+          }
+          showToast(msg, 'error');
+          return;
+        }
+      }
+
+      app.media.localStream = stream;
+      app.media.inCall = true;
+      app.media.muted = false;
+      app.media.hasVideoTrack = hasVideo;
+      app.media.camOn = hasVideo;
+
+      attachAudioAnalyser('local', stream);
+      startSpeakingLoop();
+
+      // Call every other human peer already in the meeting
+      app.roomSeats.forEach(seat => {
+        if (seat && seat.peerId && seat.peerId !== app.myPeerId && seat.inCall) {
+          initiateMediaCall(seat.peerId);
+        }
+      });
+
+      broadcastMediaState();
+      updateMediaControlsUI();
+      syncVideoTiles();
+      if (hasVideo) showToast('📹 Joined Video & Voice Meeting!', 'success');
+    }
+
+    function initiateMediaCall(remotePeerId) {
+      if (!app.peer || !app.media.localStream) return;
+      if (app.media.calls.has(remotePeerId)) return;
+      try {
+        const call = app.peer.call(remotePeerId, app.media.localStream);
+        bindMediaCallEvents(call);
+      } catch (e) {}
+    }
+
+    function handleIncomingMediaCall(call) {
+      if (!app.media.inCall || !app.media.localStream) {
+        call.close();
+        return;
+      }
+      // Replace existing stale call if any
+      if (app.media.calls.has(call.peer)) {
+        closeMediaCallWith(call.peer);
+      }
+      call.answer(app.media.localStream);
+      bindMediaCallEvents(call);
+    }
+
+    function bindMediaCallEvents(call) {
+      const peerId = call.peer;
+      app.media.calls.set(peerId, call);
+
+      call.on('stream', (remoteStream) => {
+        app.media.remoteStreams.set(peerId, remoteStream);
+        attachAudioAnalyser(peerId, remoteStream);
+        syncVideoTiles();
+      });
+
+      call.on('close', () => closeMediaCallWith(peerId));
+      call.on('error', () => closeMediaCallWith(peerId));
+    }
+
+    function closeMediaCallWith(peerId) {
+      const call = app.media.calls.get(peerId);
+      if (call) { try { call.close(); } catch (e) {} app.media.calls.delete(peerId); }
+      app.media.remoteStreams.delete(peerId);
+      const an = app.media.analysers.get(peerId);
+      if (an) { try { an.ctx.close(); } catch (e) {} app.media.analysers.delete(peerId); }
+      app.media.speakingPeers.delete(peerId);
+      if (app.media.spotlightPeerId === peerId) app.media.spotlightPeerId = null;
+      syncVideoTiles();
+    }
+
+    function leaveMediaCall(silent = false) {
+      Array.from(app.media.calls.keys()).forEach(pid => closeMediaCallWith(pid));
+      app.media.calls.clear();
+      app.media.remoteStreams.clear();
+
+      if (app.media.localStream) {
+        app.media.localStream.getTracks().forEach(t => t.stop());
+        app.media.localStream = null;
+      }
+      const localAn = app.media.analysers.get('local');
+      if (localAn) { try { localAn.ctx.close(); } catch (e) {} app.media.analysers.delete('local'); }
+      if (app.media.rafId) { cancelAnimationFrame(app.media.rafId); app.media.rafId = null; }
+
+      app.media.speakingPeers.clear();
+      app.media.inCall = false;
+      app.media.muted = false;
+      app.media.camOn = false;
+      app.media.hasVideoTrack = false;
+      app.media.spotlightPeerId = null;
+
+      if (!silent) {
+        broadcastMediaState();
+        updateMediaControlsUI();
+        syncVideoTiles();
+        showToast('Left the Video & Voice Meeting.', 'info');
+      }
+    }
+
+    function toggleMic() {
+      if (!app.media.inCall || !app.media.localStream) return;
+      app.media.muted = !app.media.muted;
+      app.media.localStream.getAudioTracks().forEach(t => { t.enabled = !app.media.muted; });
+      broadcastMediaState();
+      updateMediaControlsUI();
+      updateVideoTileMetadata();
+    }
+
+    function toggleCamera() {
+      if (!app.media.inCall || !app.media.localStream) return;
+      const videoTracks = app.media.localStream.getVideoTracks();
+      if (videoTracks.length === 0) {
+        showToast('No camera stream available (joined in Audio-Only mode).', 'warn');
+        return;
+      }
+      app.media.camOn = !app.media.camOn;
+      videoTracks.forEach(t => { t.enabled = app.media.camOn; });
+      broadcastMediaState();
+      updateMediaControlsUI();
+      updateVideoTileMetadata();
+    }
+
+    function toggleDeafen() {
+      app.media.deafened = !app.media.deafened;
+      // Mute/unmute all remote <video> elements
+      document.querySelectorAll('#shared-video-grid video[data-remote="true"]').forEach(v => {
+        v.muted = app.media.deafened;
+      });
+      updateMediaControlsUI();
+    }
+
+    function setMeetingLayout(layout) {
+      app.media.layout = layout;
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        const active = btn.dataset.layout === layout;
+        btn.className = `layout-btn px-2 py-1 rounded text-[10px] font-bold transition ${active ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`;
+      });
+      mountVideoGridForCurrentView();
+      syncVideoTiles();
+    }
+
+    function broadcastMediaState() {
+      if (app.mode !== 'online') return;
+      if (app.isHost) {
+        const seat = app.roomSeats[app.mySeat];
+        if (seat) {
+          seat.inCall = app.media.inCall;
+          seat.muted = app.media.muted;
+          seat.camOn = app.media.camOn;
+          broadcastLobbySync();
+          renderLobbySeats();
+          if (app.game) updateGameUI();
+        }
+      } else {
+        sendToHost({
+          type: 'MEDIA_STATE',
+          inCall: app.media.inCall,
+          muted: app.media.muted,
+          camOn: app.media.camOn
+        });
+      }
+    }
+
+    function attachAudioAnalyser(id, stream) {
+      try {
+        if (!stream.getAudioTracks().length) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const old = app.media.analysers.get(id);
+        if (old) { try { old.ctx.close(); } catch (e) {} }
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaStreamSource(stream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        app.media.analysers.set(id, { ctx, analyser, dataArray: new Uint8Array(analyser.frequencyBinCount) });
+      } catch (e) {}
+    }
+
+    function startSpeakingLoop() {
+      if (app.media.rafId) return;
+      let lastCheck = 0;
+      const loop = (ts) => {
+        if (!app.media.inCall) { app.media.rafId = null; return; }
+        if (ts - lastCheck > 120) {
+          lastCheck = ts;
+          let changed = false;
+          app.media.analysers.forEach((entry, id) => {
+            entry.analyser.getByteFrequencyData(entry.dataArray);
+            let sum = 0;
+            for (let i = 0; i < entry.dataArray.length; i++) sum += entry.dataArray[i];
+            const avg = sum / entry.dataArray.length;
+            const speaking = (id === 'local' && app.media.muted) ? false : avg > 18;
+            const was = app.media.speakingPeers.has(id);
+            if (speaking && !was) { app.media.speakingPeers.add(id); changed = true; }
+            else if (!speaking && was) { app.media.speakingPeers.delete(id); changed = true; }
+          });
+          if (changed) {
+            updateVideoTileMetadata();
+            if (app.view === 'lobby') renderLobbySeats();
+            if (app.view === 'game' && app.game) updateGameUI();
+          }
+        }
+        app.media.rafId = requestAnimationFrame(loop);
+      };
+      app.media.rafId = requestAnimationFrame(loop);
+    }
+
+    // Moves the persistent #shared-video-grid between Lobby, Docked Side Panel, and Compact Top Strip
+    function mountVideoGridForCurrentView() {
+      const grid = document.getElementById('shared-video-grid');
+      const lobbyMount = document.getElementById('lobby-video-grid');
+      const dockedPanel = document.getElementById('docked-video-panel');
+      const dockedMount = document.getElementById('docked-video-mount');
+      const compactMount = document.getElementById('compact-video-mount');
+      const storage = document.getElementById('video-grid-storage');
+
+      const hasAnyParticipant = app.media.inCall || app.media.remoteStreams.size > 0;
+
+      if (app.view === 'lobby') {
+        dockedPanel.classList.add('hidden');
+        compactMount.classList.add('hidden');
+        if (hasAnyParticipant) {
+          lobbyMount.innerHTML = '';
+          lobbyMount.appendChild(grid);
+        } else {
+          storage.appendChild(grid);
+          lobbyMount.innerHTML = `
+            <div class="col-span-full flex flex-col items-center justify-center rounded-xl bg-slate-950/60 border border-dashed border-slate-700/80 py-8 px-4 text-center">
+              <div class="text-3xl mb-1.5">🎥</div>
+              <div class="text-xs font-semibold text-slate-300">Camera & Mic Off</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Click "Join Call" to preview your video & talk with players in the lobby.</div>
+            </div>
+          `;
+        }
+      } else if (app.view === 'game' && app.mode === 'online') {
+        if (!hasAnyParticipant) {
+          storage.appendChild(grid);
+          dockedPanel.classList.add('hidden');
+          compactMount.classList.add('hidden');
+          return;
+        }
+        if (app.media.layout === 'compact') {
+          dockedPanel.classList.add('hidden');
+          compactMount.classList.remove('hidden');
+          compactMount.appendChild(grid);
+        } else {
+          compactMount.classList.add('hidden');
+          dockedPanel.classList.remove('hidden');
+          dockedMount.appendChild(grid);
+        }
+      } else {
+        storage.appendChild(grid);
+        dockedPanel.classList.add('hidden');
+        compactMount.classList.add('hidden');
+      }
+    }
+
+    // Creates/removes persistent video tiles without interrupting active MediaStreams
+    function syncVideoTiles() {
+      mountVideoGridForCurrentView();
+      const grid = document.getElementById('shared-video-grid');
+
+      // Build ordered list of participants currently in call
+      const desiredIds = [];
+      if (app.media.inCall && app.media.localStream) desiredIds.push('local');
+      app.media.remoteStreams.forEach((_, pid) => desiredIds.push(pid));
+
+      // Remove stale tiles
+      Array.from(grid.children).forEach(child => {
+        if (!desiredIds.includes(child.dataset.tileKey)) {
+          child.remove();
+        }
+      });
+
+      // Ensure spotlightPeerId is valid if in spotlight mode
+      if (app.media.layout === 'spotlight' && (!app.media.spotlightPeerId || !desiredIds.includes(app.media.spotlightPeerId))) {
+        app.media.spotlightPeerId = desiredIds[0] || null;
+      }
+
+      // Apply layout class to grid
+      if (app.view === 'lobby') {
+        grid.className = `meeting-grid-dock ${desiredIds.length <= 1 ? 'single-tile' : ''}`;
+      } else if (app.media.layout === 'compact') {
+        grid.className = 'meeting-grid-compact';
+      } else if (app.media.layout === 'spotlight') {
+        grid.className = 'meeting-grid-spotlight';
+      } else {
+        grid.className = `meeting-grid-dock ${desiredIds.length <= 1 ? 'single-tile' : ''}`;
+      }
+
+      // Create missing tiles and bind streams
+      desiredIds.forEach(key => {
+        const isLocal = key === 'local';
+        const tileId = isLocal ? 'video-tile-local' : `video-tile-${key}`;
+        let tile = document.getElementById(tileId);
+
+        if (!tile) {
+          tile = document.createElement('div');
+          tile.id = tileId;
+          tile.dataset.tileKey = key;
+          tile.className = 'video-tile';
+          tile.title = 'Click to Spotlight';
+          tile.onclick = () => {
+            if (app.view === 'game') {
+              app.media.spotlightPeerId = key;
+              setMeetingLayout('spotlight');
+            }
+          };
+
+          tile.innerHTML = `
+            <video autoplay playsinline ${isLocal ? 'muted class="mirror"' : 'data-remote="true"'}></video>
+            <div class="cam-off-overlay absolute inset-0 bg-slate-900/95 flex flex-col items-center justify-center gap-1.5 transition-opacity duration-200">
+              <div class="avatar-circle w-12 h-12 rounded-full flex items-center justify-center text-white font-display font-bold text-lg shadow-lg">?</div>
+              <span class="text-[10px] text-slate-400 font-medium">Camera Off</span>
+            </div>
+            <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+              <span class="turn-pill hidden px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 text-[9px] font-extrabold uppercase tracking-wide shadow">Turn</span>
+              <span class="mic-muted-pill hidden px-1.5 py-0.5 rounded bg-red-600/90 text-white text-[10px] font-bold shadow">🔇</span>
+            </div>
+            <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none">
+              <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-sm border border-white/10 max-w-full">
+                <span class="color-dot w-2 h-2 rounded-full shrink-0"></span>
+                <span class="tile-name text-[11px] font-semibold text-white truncate">Player</span>
+              </div>
+            </div>
+          `;
+          grid.appendChild(tile);
+        }
+
+        const videoEl = tile.querySelector('video');
+        const stream = isLocal ? app.media.localStream : app.media.remoteStreams.get(key);
+        if (stream && videoEl.srcObject !== stream) {
+          videoEl.srcObject = stream;
+          if (!isLocal) videoEl.muted = app.media.deafened;
+          videoEl.play().catch(() => {});
+        }
+      });
+
+      const countEl = document.getElementById('meeting-participants-count');
+      if (countEl) countEl.textContent = `${desiredIds.length} in call`;
+
+      updateVideoTileMetadata();
+    }
+
+    // Updates names, colors, camera-off overlay, muted icon, turn highlight, and speaking ring without touching video srcObject
+    function updateVideoTileMetadata() {
+      const grid = document.getElementById('shared-video-grid');
+      if (!grid) return;
+
+      Array.from(grid.children).forEach(tile => {
+        const key = tile.dataset.tileKey;
+        const isLocal = key === 'local';
+        const peerId = isLocal ? app.myPeerId : key;
+        const seatIdx = app.roomSeats.findIndex(s => s && s.peerId === peerId);
+        const seat = seatIdx !== -1 ? app.roomSeats[seatIdx] : null;
+        const color = seatIdx !== -1 ? COLORS[seatIdx] : COLORS[0];
+
+        const name = isLocal ? `${app.myName} (You)` : (seat ? seat.name : 'Player');
+        const camOn = isLocal ? app.media.camOn : (seat ? seat.camOn : false);
+        const muted = isLocal ? app.media.muted : (seat ? seat.muted : false);
+        const isSpeaking = app.media.speakingPeers.has(key);
+        const isTurn = app.game && app.game.phase !== 'OVER' && app.game.turn === seatIdx;
+
+        tile.classList.toggle('speaking-ring', isSpeaking);
+        tile.classList.toggle('turn-active', isTurn);
+        tile.classList.toggle('is-spotlight', app.media.layout === 'spotlight' && app.media.spotlightPeerId === key);
+
+        const overlay = tile.querySelector('.cam-off-overlay');
+        overlay.classList.toggle('opacity-0', camOn);
+        overlay.classList.toggle('pointer-events-none', camOn);
+
+        const avatar = tile.querySelector('.avatar-circle');
+        avatar.textContent = (seat ? seat.name : app.myName).charAt(0).toUpperCase();
+        avatar.style.backgroundColor = color.hex;
+
+        tile.querySelector('.color-dot').style.backgroundColor = color.hex;
+        tile.querySelector('.tile-name').textContent = name;
+        tile.querySelector('.mic-muted-pill').classList.toggle('hidden', !muted);
+        tile.querySelector('.turn-pill').classList.toggle('hidden', !isTurn);
+      });
+    }
+
+    function updateMediaControlsUI() {
+      const inCall = app.media.inCall;
+
+      document.querySelectorAll('.media-join-btn').forEach(btn => {
+        btn.textContent = inCall ? '📞 Leave Call' : '📹 Join Call';
+        btn.className = `media-join-btn px-3 py-1.5 rounded-lg text-[11px] font-bold text-white transition ${inCall ? 'bg-red-600 hover:bg-red-500' : 'bg-emerald-600 hover:bg-emerald-500'}`;
+      });
+
+      document.querySelectorAll('.media-mic-btn').forEach(btn => {
+        btn.classList.toggle('hidden', !inCall);
+        btn.textContent = app.media.muted ? '🔇 Muted' : '🎤 Mic On';
+        btn.className = `media-mic-btn ${!inCall ? 'hidden' : ''} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition border ${app.media.muted ? 'bg-red-500/25 border-red-500/40 text-red-300' : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-200'}`;
+      });
+
+      document.querySelectorAll('.media-cam-btn').forEach(btn => {
+        btn.classList.toggle('hidden', !inCall);
+        btn.textContent = app.media.camOn ? '📹 Cam On' : '🚫 Cam Off';
+        btn.className = `media-cam-btn ${!inCall ? 'hidden' : ''} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition border ${!app.media.camOn ? 'bg-red-500/25 border-red-500/40 text-red-300' : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-200'}`;
+      });
+
+      document.querySelectorAll('.media-deafen-btn').forEach(btn => {
+        btn.classList.toggle('hidden', !inCall);
+        btn.textContent = app.media.deafened ? '🔕 Deafened' : '🔊 Audio On';
+        btn.className = `media-deafen-btn ${!inCall ? 'hidden' : ''} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition border ${app.media.deafened ? 'bg-amber-500/25 border-amber-500/40 text-amber-300' : 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-200'}`;
+      });
+
+      const lobbyStatus = document.getElementById('lobby-call-status');
+      if (lobbyStatus) {
+        if (!inCall) lobbyStatus.textContent = 'Preview your camera & mic before starting';
+        else lobbyStatus.textContent = `${app.media.camOn ? 'Video + ' : 'Audio-Only • '}${app.media.muted ? 'Mic Muted' : 'Live'}`;
+      }
+    }
+
+    // =========================================================================
+    // 12. LOBBY & OFFLINE SETUP UI
+    // =========================================================================
+    function savePlayerName() {
+      const val = document.getElementById('player-name-input').value.trim();
+      if (val) {
+        app.myName = val.slice(0, 16);
+        localStorage.setItem('ludo_player_name', app.myName);
+      }
+    }
+
+    function renderOfflineSetup() {
+      const grid = document.getElementById('offline-seats-grid');
+      app.offlineSeats[0].name = document.getElementById('player-name-input').value.trim() || 'Player 1';
+
+      grid.innerHTML = app.offlineSeats.map((s, idx) => {
+        const c = COLORS[idx];
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-700/70 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-4 h-4 rounded-full ${c.bgClass} shrink-0"></span>
+              <input data-offline-name="${idx}" type="text" value="${escapeHtml(s.name)}" maxlength="14"
+                class="bg-transparent border-b border-slate-700 focus:border-blue-400 text-sm font-bold text-white w-28 sm:w-32 focus:outline-none" />
+            </div>
+            <div class="flex items-center gap-1 bg-slate-800 p-1 rounded-lg text-[11px] font-bold">
+              <button data-offline-type="${idx}:human" class="px-2 py-1 rounded ${s.type === 'human' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}">Human</button>
+              <button data-offline-type="${idx}:bot" class="px-2 py-1 rounded ${s.type === 'bot' ? 'bg-emerald-600 text-white' : 'text-slate-400 hover:text-white'}">Bot</button>
+              ${idx >= 2 ? `<button data-offline-type="${idx}:off" class="px-2 py-1 rounded ${s.type === 'off' ? 'bg-slate-600 text-white' : 'text-slate-400 hover:text-white'}">Off</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-offline-type]').forEach(btn => {
+        btn.onclick = () => {
+          const [i, t] = btn.dataset.offlineType.split(':');
+          app.offlineSeats[Number(i)].type = t;
+          renderOfflineSetup();
+        };
+      });
+      grid.querySelectorAll('[data-offline-name]').forEach(inp => {
+        inp.oninput = () => { app.offlineSeats[Number(inp.dataset.offlineName)].name = inp.value; };
+      });
+    }
+
+    function openOnlineLobbyUI() {
+      app.view = 'lobby';
+      document.getElementById('home-mode-cards').classList.add('hidden');
+      document.getElementById('offline-setup-panel').classList.add('hidden');
+      document.getElementById('online-lobby-panel').classList.remove('hidden');
+
+      document.getElementById('lobby-room-code').textContent = app.roomCode;
+      document.getElementById('lobby-role-badge').textContent = app.isHost ? 'Room Host' : 'Guest';
+      document.getElementById('lobby-host-controls').classList.toggle('hidden', !app.isHost);
+      document.getElementById('lobby-guest-waiting').classList.toggle('hidden', app.isHost);
+
+      renderLobbySeats();
+      updateMediaControlsUI();
+      syncVideoTiles();
+    }
+
+    function renderLobbySeats() {
+      const grid = document.getElementById('lobby-seats-grid');
+      if (!grid) return;
+
+      grid.innerHTML = app.roomSeats.map((s, idx) => {
+        const c = COLORS[idx];
+        if (!s) {
+          return `
+            <div class="p-3 rounded-xl bg-slate-900/50 border border-dashed border-slate-700 flex items-center justify-between gap-2">
+              <button data-pick-seat="${idx}" class="flex items-center gap-2 text-left hover:text-white transition">
+                <span class="w-3.5 h-3.5 rounded-full ${c.bgClass} opacity-70"></span>
+                <span class="text-xs font-semibold text-slate-400 hover:text-slate-200">${c.name} — Pick</span>
+              </button>
+              ${app.isHost ? `<button data-add-bot="${idx}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-200 shrink-0">+ Bot</button>` : ''}
+            </div>
+          `;
+        }
+
+        const isSpeaking = s.peerId && (
+          (s.peerId === app.myPeerId && app.media.speakingPeers.has('local')) ||
+          app.media.speakingPeers.has(s.peerId)
+        );
+
+        return `
+          <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-700/80 flex items-center justify-between gap-2 ${isSpeaking ? 'speaking-ring-card' : ''}">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-lg ${c.bgClass} flex items-center justify-center text-white text-xs font-bold shrink-0">
+                ${s.type === 'bot' ? '🤖' : escapeHtml(s.name.charAt(0).toUpperCase())}
+              </div>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">
+                  ${escapeHtml(s.name)} ${idx === app.mySeat ? '<span class="text-[10px] text-blue-300">(You)</span>' : ''}
+                </div>
+                <div class="text-[10px] text-slate-400 flex items-center gap-1">
+                  <span>${c.name}</span>
+                  ${s.inCall ? `<span>• ${s.muted ? '🔇' : '🎙️'}${s.camOn ? '📹' : ''}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            ${app.isHost && s.type === 'bot' ? `<button data-remove-bot="${idx}" class="px-2 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-[10px] font-bold text-red-300 shrink-0">✕</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-pick-seat]').forEach(btn => {
+        btn.onclick = () => {
+          const targetIdx = Number(btn.dataset.pickSeat);
+          if (app.isHost) {
+            if (app.roomSeats[targetIdx] === null) {
+              app.roomSeats[targetIdx] = app.roomSeats[app.mySeat];
+              app.roomSeats[app.mySeat] = null;
+              app.mySeat = targetIdx;
+              broadcastLobbySync();
+              renderLobbySeats();
+              updateVideoTileMetadata();
+            }
+          } else {
+            sendToHost({ type: 'SWITCH_SEAT', seatIdx: targetIdx });
+          }
+        };
+      });
+      grid.querySelectorAll('[data-add-bot]').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.addBot);
+          app.roomSeats[i] = { name: `${COLORS[i].name} Bot`, type: 'bot', peerId: null, inCall: false, muted: false, camOn: false };
+          broadcastLobbySync();
+          renderLobbySeats();
+        };
+      });
+      grid.querySelectorAll('[data-remove-bot]').forEach(btn => {
+        btn.onclick = () => {
+          const i = Number(btn.dataset.removeBot);
+          app.roomSeats[i] = null;
+          broadcastLobbySync();
+          renderLobbySeats();
+        };
+      });
+    }
+
+    function updateOnlineCountBadge() {
+      const badge = document.getElementById('online-count-badge');
+      if (!badge) return;
+      if (app.mode === 'offline') {
+        badge.textContent = 'Local Match';
+      } else {
+        const humans = app.roomSeats.filter(s => s && s.type === 'human').length;
+        badge.textContent = `🟢 ${humans} Online`;
+      }
+    }
+
+    function enterGameScreen() {
+      app.view = 'game';
+      document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('view-game').classList.remove('hidden');
+      document.getElementById('modal-victory').classList.add('hidden');
+
+      const isOnline = app.mode === 'online';
+      document.getElementById('game-room-badge').classList.toggle('hidden', !isOnline);
+      document.getElementById('game-room-badge').classList.toggle('flex', isOnline);
+      document.getElementById('game-room-code-text').textContent = app.roomCode;
+      document.getElementById('game-mode-badge').textContent = isOnline ? (app.isHost ? 'Online Host' : 'Online') : 'Offline';
+      document.getElementById('game-meeting-toolbar').classList.toggle('hidden', !isOnline);
+      document.getElementById('game-meeting-toolbar').classList.toggle('flex', isOnline);
+
+      document.getElementById('chat-messages').innerHTML = '';
+      addChatLog('🎲 Match started! Roll a 6 to move a token out of your yard.');
+
+      buildBoardDOM();
+      initTokenElements();
+      renderDice(app.game.dice, false);
+      updateGameUI();
+      renderTokens(true);
+      updateMediaControlsUI();
+      syncVideoTiles();
+      updateOnlineCountBadge();
+
+      scheduleBotIfNeeded();
+    }
+
+    function returnToHomeMenu() {
+      cleanupNetwork();
+      app.view = 'home';
+      app.game = null;
+      app.isAnimating = false;
+      document.getElementById('modal-victory').classList.add('hidden');
+      document.getElementById('view-game').classList.add('hidden');
+      document.getElementById('view-home').classList.remove('hidden');
+      document.getElementById('online-lobby-panel').classList.add('hidden');
+      document.getElementById('offline-setup-panel').classList.add('hidden');
+      document.getElementById('home-mode-cards').classList.remove('hidden');
+      mountVideoGridForCurrentView();
+    }
+
+    // =========================================================================
+    // 13. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function initApp() {
+      const nameInput = document.getElementById('player-name-input');
+      nameInput.value = app.myName;
+      nameInput.addEventListener('change', savePlayerName);
+
+      // Auto-populate ?room=CODE from GitHub Pages invite link
+      const params = new URLSearchParams(window.location.search);
+      const urlRoom = params.get('room');
+      if (urlRoom) {
+        document.getElementById('join-code-input').value = urlRoom.toUpperCase().slice(0, 6);
+        showToast(`Room code ${urlRoom.toUpperCase()} detected! Click Join Room.`, 'info');
+      }
+
+      document.getElementById('btn-create-room').onclick = createOnlineRoom;
+      document.getElementById('btn-join-room').onclick = () => joinOnlineRoom(document.getElementById('join-code-input').value);
+      document.getElementById('join-code-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') joinOnlineRoom(e.target.value);
+      });
+
+      document.getElementById('btn-open-offline').onclick = () => {
+        savePlayerName();
+        document.getElementById('home-mode-cards').classList.add('hidden');
+        document.getElementById('offline-setup-panel').classList.remove('hidden');
+        renderOfflineSetup();
+      };
+      document.getElementById('btn-back-from-offline').onclick = () => {
+        document.getElementById('offline-setup-panel').classList.add('hidden');
+        document.getElementById('home-mode-cards').classList.remove('hidden');
+      };
+
+      document.getElementById('btn-start-offline').onclick = () => {
+        const seats = app.offlineSeats.map((s, i) =>
+          s.type === 'off' ? null : { name: s.name.trim() || COLORS[i].name, type: s.type, peerId: null }
+        );
+        if (seats.filter(Boolean).length < 2) {
+          showToast('Enable at least 2 players to start.', 'warn');
+          return;
+        }
+        app.mode = 'offline';
+        app.isHost = true;
+        app.game = createInitialGameState(seats);
+        enterGameScreen();
+      };
+
+      // Lobby Copy & Start
+      document.getElementById('btn-copy-code').onclick = () => copyTextToClipboard(app.roomCode, `Room code ${app.roomCode} copied!`);
+      document.getElementById('btn-game-copy-code').onclick = () => copyTextToClipboard(app.roomCode, `Room code ${app.roomCode} copied!`);
+      document.getElementById('btn-copy-link').onclick = () => {
+        const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${app.roomCode}`;
+        copyTextToClipboard(inviteUrl, 'Invite link copied! Share it with friends.');
+      };
+      document.getElementById('btn-leave-lobby').onclick = returnToHomeMenu;
+
+      document.getElementById('btn-start-online').onclick = () => {
+        if (!app.isHost) return;
+        if (app.roomSeats.filter(Boolean).length < 2) {
+          showToast('Need at least 2 players (or add an AI Bot) to start!', 'warn');
+          return;
+        }
+        app.game = createInitialGameState(app.roomSeats);
+        broadcastRaw({ type: 'GAME_START', roomSeats: app.roomSeats, game: app.game });
+        enterGameScreen();
+      };
+
+      // Media Meeting Controls (Lobby + Game Toolbar)
+      document.querySelectorAll('[data-media-action]').forEach(btn => {
+        btn.onclick = () => {
+          const action = btn.dataset.mediaAction;
+          if (action === 'toggle-join') toggleJoinMediaCall();
+          else if (action === 'toggle-mic') toggleMic();
+          else if (action === 'toggle-cam') toggleCamera();
+          else if (action === 'toggle-deafen') toggleDeafen();
+        };
+      });
+
+      // Video Layout Switcher
+      document.querySelectorAll('.layout-btn').forEach(btn => {
+        btn.onclick = () => setMeetingLayout(btn.dataset.layout);
+      });
+
+      // Dice & Keyboard
+      document.getElementById('btn-roll-dice').onclick = onRollButtonClicked;
+      document.getElementById('dice-box').onclick = onRollButtonClicked;
+
+      document.addEventListener('keydown', (e) => {
+        if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && app.view === 'game') {
+          e.preventDefault();
+          onRollButtonClicked();
+        }
+      });
+
+      document.getElementById('btn-toggle-sfx').onclick = (e) => {
+        SFX.enabled = !SFX.enabled;
+        e.currentTarget.textContent = SFX.enabled ? '🔔 SFX' : '🔕 SFX';
+      };
+
+      document.getElementById('btn-exit-game').onclick = () => {
+        showConfirm('Leave Match?', 'Are you sure you want to exit the current Ludo game and meeting?', returnToHomeMenu);
+      };
+
+      // Chat & Floating Emoji Reactions
+      document.getElementById('chat-form').onsubmit = (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chat-input');
+        sendChat(inp.value, false);
+        inp.value = '';
+      };
+      document.querySelectorAll('.quick-emoji').forEach(btn => {
+        btn.onclick = () => sendChat(btn.dataset.emoji, true);
+      });
+
+      // Victory Modal
+      document.getElementById('btn-play-again').onclick = () => {
+        if (app.mode === 'offline') {
+          const seats = app.offlineSeats.map((s, i) =>
+            s.type === 'off' ? null : { name: s.name.trim() || COLORS[i].name, type: s.type, peerId: null }
+          );
+          app.game = createInitialGameState(seats);
+          enterGameScreen();
+        } else if (app.isHost) {
+          app.game = createInitialGameState(app.roomSeats);
+          broadcastRaw({ type: 'GAME_START', roomSeats: app.roomSeats, game: app.game });
+          enterGameScreen();
+        }
+      };
+      document.getElementById('btn-victory-home').onclick = returnToHomeMenu;
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
