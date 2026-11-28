@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ludo Arena — Multiplayer Video & Voice Meeting</title>
+  <title>Board Arena — Ludo & Hard Snakes & Ladders</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -40,7 +40,9 @@
       border: 1px solid rgba(148, 163, 184, 0.14);
     }
 
-    /* Ludo Board */
+    /* ============================================================
+       SHARED BOARD WRAPPER (1:1 Aspect Ratio)
+       ============================================================ */
     .board-wrapper {
       width: 100%;
       max-width: min(94vw, 580px);
@@ -49,9 +51,12 @@
       border-radius: 18px;
       padding: 6px;
       background: linear-gradient(145deg, #1e293b, #0f172a);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.08);
     }
 
+    /* ============================================================
+       GAME 1: 15x15 LUDO BOARD
+       ============================================================ */
     .ludo-grid {
       width: 100%;
       height: 100%;
@@ -106,10 +111,10 @@
       box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18);
     }
 
-    .yard-red { background: linear-gradient(135deg, #ef4444, #dc2626); }
-    .yard-green { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .yard-red    { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .yard-green  { background: linear-gradient(135deg, #22c55e, #16a34a); }
     .yard-yellow { background: linear-gradient(135deg, #facc15, #eab308); }
-    .yard-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .yard-blue   { background: linear-gradient(135deg, #3b82f6, #2563eb); }
 
     .yard-active-glow { animation: yardPulse 1.6s ease-in-out infinite; }
     @keyframes yardPulse {
@@ -117,10 +122,10 @@
       50% { filter: brightness(1.18); }
     }
 
-    .path-red { background-color: #ef4444; }
-    .path-green { background-color: #22c55e; }
+    .path-red    { background-color: #ef4444; }
+    .path-green  { background-color: #22c55e; }
     .path-yellow { background-color: #facc15; }
-    .path-blue { background-color: #3b82f6; }
+    .path-blue   { background-color: #3b82f6; }
 
     .center-home {
       grid-column: 7 / span 3;
@@ -130,7 +135,84 @@
       overflow: hidden;
     }
 
-    /* Tokens */
+    /* ============================================================
+       GAME 2: 10x10 HARD SNAKES & LADDERS BOARD
+       ============================================================ */
+    .snl-board {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+      box-shadow: inset 0 0 0 2px #334155;
+    }
+
+    .snl-grid {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      position: relative;
+      z-index: 1;
+    }
+
+    .snl-cell {
+      position: relative;
+      border: 0.5px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3px 4px;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .snl-cell-a { background: linear-gradient(145deg, #1e293b, #172033); }
+    .snl-cell-b { background: linear-gradient(145deg, #273549, #1f2b3d); }
+    .snl-cell-100 {
+      background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+      box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.4);
+    }
+    .snl-cell-1 {
+      background: linear-gradient(135deg, #065f46, #047857) !important;
+    }
+    .snl-cell-boss {
+      background: linear-gradient(135deg, #7f1d1d, #991b1b) !important;
+    }
+
+    .snl-num {
+      font-size: clamp(8px, 1.8vw, 11px);
+      font-weight: 800;
+      line-height: 1;
+      color: rgba(226, 232, 240, 0.72);
+      z-index: 2;
+    }
+    .snl-cell-100 .snl-num { color: #0f172a; }
+    .snl-cell-boss .snl-num { color: #fecaca; }
+
+    .snl-badge {
+      font-size: clamp(7px, 1.3vw, 9px);
+      font-weight: 700;
+      line-height: 1;
+      align-self: flex-end;
+      opacity: 0.88;
+      z-index: 2;
+    }
+
+    .snl-svg-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* ============================================================
+       TOKENS (SHARED LAYER FOR BOTH GAMES)
+       ============================================================ */
     .token-layer {
       position: absolute;
       inset: 6px;
@@ -154,18 +236,37 @@
       z-index: 25;
     }
 
+    .token.snl-token {
+      width: 6.4%;
+      height: 6.4%;
+      transition: left 190ms cubic-bezier(0.22, 1, 0.36, 1),
+                  top 190ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 190ms ease;
+    }
+
+    .token.snl-sliding {
+      transition: left 580ms cubic-bezier(0.45, 0, 0.55, 1),
+                  top 580ms cubic-bezier(0.45, 0, 0.55, 1),
+                  transform 220ms ease !important;
+      z-index: 50 !important;
+    }
+
     .token-body {
       width: 100%;
       height: 100%;
       border-radius: 9999px;
       border: 2.5px solid #ffffff;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45), inset 0 2px 4px rgba(255, 255, 255, 0.55), inset 0 -3px 5px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.55), inset 0 -3px 5px rgba(0, 0, 0, 0.28);
       display: flex;
       align-items: center;
       justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
     }
 
-    .token-body::after {
+    .token:not(.snl-token) .token-body::after {
       content: '';
       width: 44%;
       height: 44%;
@@ -174,10 +275,10 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
     }
 
-    .token-red .token-body { background: radial-gradient(circle at 30% 30%, #f87171, #dc2626 70%); }
-    .token-green .token-body { background: radial-gradient(circle at 30% 30%, #4ade80, #16a34a 70%); }
+    .token-red .token-body    { background: radial-gradient(circle at 30% 30%, #f87171, #dc2626 70%); }
+    .token-green .token-body  { background: radial-gradient(circle at 30% 30%, #4ade80, #16a34a 70%); }
     .token-yellow .token-body { background: radial-gradient(circle at 30% 30%, #fde047, #ca8a04 70%); }
-    .token-blue .token-body { background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8 70%); }
+    .token-blue .token-body   { background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8 70%); }
 
     .token.movable {
       cursor: pointer;
@@ -194,7 +295,9 @@
       50% { transform: translateY(-18%) scale(1.14); }
     }
 
-    /* Dice */
+    /* ============================================================
+       DICE
+       ============================================================ */
     .dice-box {
       width: 68px;
       height: 68px;
@@ -228,7 +331,9 @@
       75% { transform: rotate(-10deg) scale(1.06); }
     }
 
-    /* Video Meeting Tiles & Layouts */
+    /* ============================================================
+       VIDEO MEETING TILES & LAYOUTS
+       ============================================================ */
     .video-tile {
       position: relative;
       background: #0f172a;
@@ -330,7 +435,7 @@
 </head>
 <body class="antialiased selection:bg-blue-500/30">
 
-  <!-- Toast Notification Container (always pointer-events-none so it never blocks clicks) -->
+  <!-- Toast Notification Container (pointer-events-none so it never blocks clicks) -->
   <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
 
   <!-- ========================================================= -->
@@ -342,13 +447,13 @@
       <div class="text-center mb-6">
         <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-light text-xs font-semibold text-blue-300 mb-3 tracking-wide">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          GitHub Pages Ready • WebRTC Video + Voice Meeting & Multiplayer
+          GitHub Pages Ready • 2 Classic Games + Live Video & Voice Meeting
         </div>
-        <h1 class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-red-400 via-amber-300 to-blue-400 bg-clip-text text-transparent">
-          LUDO ARENA
+        <h1 class="font-display text-4xl sm:text-5xl font-extrabold tracking-tight bg-gradient-to-r from-red-400 via-amber-300 to-emerald-400 bg-clip-text text-transparent">
+          BOARD ARENA
         </h1>
-        <p class="text-slate-400 text-sm sm:text-base mt-2 max-w-xl mx-auto">
-          Host a private room with a 5-letter code, join a live video & voice meeting alongside the board, or play offline with smart AI bots.
+        <p class="text-slate-400 text-sm sm:text-base mt-2 max-w-2xl mx-auto">
+          Play <span class="text-slate-200 font-semibold">Classic 15×15 Ludo</span> or <span class="text-amber-300 font-semibold">Hard Snakes & Ladders (12 Brutal Snakes)</span> with friends in a private room with live video & voice, or offline against smart AI bots.
         </p>
       </div>
 
@@ -365,9 +470,9 @@
           </div>
         </div>
         <div class="flex items-center gap-2 text-xs text-slate-400 flex-wrap justify-center">
-          <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60">📹 Live Video Meet</span>
-          <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60">🎙️ Voice Activity</span>
-          <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60">🎲 Official Rules</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60">🎲 Classic Ludo</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-amber-500/30 text-amber-200">🐍 Hard Snakes & Ladders</span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60">📹 Video + Voice</span>
         </div>
       </div>
 
@@ -379,7 +484,7 @@
             <div class="w-11 h-11 rounded-xl bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-2xl mb-3">📹</div>
             <h2 class="font-display text-xl font-bold text-white">Create Room</h2>
             <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">
-              Host a private online Ludo meeting with a 5-character code, shareable invite link, video + voice call, and AI bots.
+              Host a private online room with a 5-letter code, switch between Ludo & Hard Snakes & Ladders in the lobby, and talk live on video + voice.
             </p>
           </div>
           <button id="btn-create-room" type="button" class="btn-primary w-full mt-5 py-3 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 cursor-pointer">
@@ -393,7 +498,7 @@
             <div class="w-11 h-11 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-2xl mb-3">🔑</div>
             <h2 class="font-display text-xl font-bold text-white">Join Room</h2>
             <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">
-              Enter your friend's room code to join their lobby, preview your camera & mic, and play live together.
+              Enter your friend's room code to join their lobby, preview your camera & mic, and play Ludo or Hard Snakes & Ladders together.
             </p>
             <div class="mt-3">
               <input id="join-code-input" type="text" maxlength="8" placeholder="ROOM CODE (e.g. A7K9P)"
@@ -420,7 +525,7 @@
             <div class="w-11 h-11 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-2xl mb-3">🤖</div>
             <h2 class="font-display text-xl font-bold text-white">Play Offline</h2>
             <p class="text-slate-400 text-xs sm:text-sm mt-1 leading-relaxed">
-              Play instantly on one device against smart AI bots or pass-and-play locally with friends—no internet required.
+              Pick <span class="text-slate-200 font-semibold">Ludo</span> or <span class="text-amber-300 font-semibold">Hard Snakes & Ladders</span> and play instantly against AI bots or pass-and-play locally.
             </p>
           </div>
           <button id="btn-open-offline" type="button" class="w-full mt-5 py-3 rounded-xl font-bold text-sm text-slate-950 bg-gradient-to-r from-amber-400 to-yellow-400 hover:brightness-105 transition shadow-lg shadow-amber-500/20 cursor-pointer">
@@ -434,15 +539,36 @@
         <div class="flex items-center justify-between mb-4">
           <div>
             <h2 class="font-display text-xl font-bold text-white">Offline Match Setup</h2>
-            <p class="text-xs text-slate-400">Choose 2 to 4 active players (Human or AI Bot).</p>
+            <p class="text-xs text-slate-400">Select your game and configure 2 to 4 players (Human or AI Bot).</p>
           </div>
           <button id="btn-back-from-offline" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 cursor-pointer">
             ← Back
           </button>
         </div>
+
+        <!-- Game Selector (Offline) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+          <button type="button" data-select-game="ludo" class="game-choice-btn p-3.5 rounded-xl border text-left transition cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-base text-white">🎲 Classic 15×15 Ludo</span>
+              <span class="game-choice-pill px-2 py-0.5 rounded-md text-[10px] font-bold uppercase">Selected</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">4 tokens each, safe star squares, captures, 3-sixes forfeit & exact-roll finish.</p>
+          </button>
+
+          <button type="button" data-select-game="snl" class="game-choice-btn p-3.5 rounded-xl border text-left transition cursor-pointer">
+            <div class="flex items-center justify-between">
+              <span class="font-display font-bold text-base text-white">🐍 Hard Snakes & Ladders</span>
+              <span class="game-choice-pill px-2 py-0.5 rounded-md text-[10px] font-bold uppercase">Hard Mode</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">12 brutal snakes (99→12 Boss!), 6 ladders, exact-100 bounce-back & snake ends bonus roll.</p>
+          </button>
+        </div>
+
         <div id="offline-seats-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5"></div>
+
         <button id="btn-start-offline" type="button" class="btn-emerald w-full py-3.5 rounded-xl font-bold text-base text-white cursor-pointer">
-          Start Offline Ludo Match 🎲
+          Start Offline Match 🎲
         </button>
       </div>
 
@@ -475,6 +601,22 @@
           <button id="btn-leave-lobby" type="button" class="px-3.5 py-2 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-bold text-red-300 transition self-start sm:self-center cursor-pointer">
             Leave Room
           </button>
+        </div>
+
+        <!-- Lobby Game Selector Bar -->
+        <div class="mt-4 p-3 rounded-xl bg-slate-900/70 border border-slate-700/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider font-bold text-slate-400">Selected Game</div>
+            <div id="lobby-selected-game-desc" class="text-xs text-slate-200 mt-0.5 font-medium">🎲 Classic 15×15 Ludo</div>
+          </div>
+          <div id="lobby-game-switcher" class="flex items-center gap-2">
+            <button type="button" data-lobby-game="ludo" class="lobby-game-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">
+              🎲 Classic Ludo
+            </button>
+            <button type="button" data-lobby-game="snl" class="lobby-game-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer">
+              🐍 Hard Snakes & Ladders
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 my-4">
@@ -522,7 +664,7 @@
 
             <div>
               <div id="lobby-host-controls" class="flex flex-col gap-2">
-                <p class="text-[11px] text-slate-400">Host can add AI bots to open seats or start once at least 2 seats are filled.</p>
+                <p class="text-[11px] text-slate-400">Host can switch games, add AI bots to open seats, or start once at least 2 seats are filled.</p>
                 <button id="btn-start-online" type="button" class="btn-emerald w-full py-3 rounded-xl font-bold text-sm text-white cursor-pointer">
                   Start Match 🚀
                 </button>
@@ -544,8 +686,11 @@
     <!-- Top Navbar -->
     <header class="glass sticky top-0 z-40 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80">
       <div class="flex items-center gap-2 flex-wrap">
-        <span class="font-display font-extrabold text-lg bg-gradient-to-r from-red-400 via-amber-300 to-blue-400 bg-clip-text text-transparent">
-          LUDO ARENA
+        <span class="font-display font-extrabold text-lg bg-gradient-to-r from-red-400 via-amber-300 to-emerald-400 bg-clip-text text-transparent">
+          BOARD ARENA
+        </span>
+        <span id="game-title-badge" class="px-2 py-0.5 rounded-md bg-blue-500/20 border border-blue-500/30 text-[11px] font-bold text-blue-200">
+          🎲 Ludo
         </span>
         <div id="game-room-badge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-xs font-mono font-bold text-blue-300">
           <span id="game-room-code-text">-----</span>
@@ -586,6 +731,9 @@
 
       <!-- Right Controls -->
       <div class="flex items-center gap-1.5">
+        <button id="btn-host-back-lobby" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-blue-500/20 hover:bg-blue-500/35 border border-blue-500/40 text-xs font-bold text-blue-200 cursor-pointer">
+          🔁 Switch Game
+        </button>
         <button id="btn-toggle-sfx" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 cursor-pointer">
           🔔 SFX
         </button>
@@ -602,15 +750,27 @@
     <main class="flex-1 w-full max-w-[1380px] mx-auto p-3 sm:p-4 lg:p-5 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-5">
       <!-- Board Column -->
       <div class="w-full lg:flex-1 flex flex-col items-center">
+        <!-- Hard Snakes & Ladders Rule Badges (visible only in SnL) -->
+        <div id="snl-hard-rules-strip" class="hidden w-full max-w-[min(94vw,580px)] mb-2.5 flex items-center justify-center gap-1.5 flex-wrap">
+          <span class="px-2.5 py-1 rounded-full bg-red-500/15 border border-red-500/35 text-[10px] font-bold text-red-200">🐍 12 Brutal Snakes (Boss 99→12)</span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-bold text-emerald-200">🪜 6 Ladders</span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-[10px] font-bold text-amber-200">↩️ Exact-100 Bounce-Back</span>
+          <span class="px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/35 text-[10px] font-bold text-purple-200">🎲 3× Sixes Forfeit • Snake Ends Turn</span>
+        </div>
+
         <!-- Top Player Cards (Red & Green) -->
         <div class="w-full max-w-[min(94vw,580px)] grid grid-cols-2 gap-2.5 mb-2.5">
           <div id="player-card-0" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
           <div id="player-card-1" class="glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all"></div>
         </div>
 
-        <!-- 15x15 Ludo Board -->
+        <!-- Board Wrapper (hosts either 15x15 Ludo or 10x10 Snakes & Ladders) -->
         <div id="board-wrapper" class="board-wrapper">
           <div id="ludo-board-grid" class="ludo-grid"></div>
+          <div id="snl-board-container" class="snl-board hidden">
+            <div id="snl-grid" class="snl-grid"></div>
+            <svg id="snl-svg-overlay" class="snl-svg-overlay" viewBox="0 0 1000 1000" preserveAspectRatio="none"></svg>
+          </div>
           <div id="token-layer" class="token-layer"></div>
         </div>
 
@@ -680,10 +840,10 @@
 
           <div class="flex items-center justify-between gap-1 my-2 pt-2 border-t border-slate-800">
             <button type="button" data-emoji="🎲" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">🎲</button>
-            <button type="button" data-emoji="🔥" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">🔥</button>
+            <button type="button" data-emoji="🐍" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">🐍</button>
+            <button type="button" data-emoji="🪜" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">🪜</button>
             <button type="button" data-emoji="😂" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">😂</button>
             <button type="button" data-emoji="😱" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">😱</button>
-            <button type="button" data-emoji="👏" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">👏</button>
             <button type="button" data-emoji="👑" class="quick-emoji flex-1 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700 text-sm transition cursor-pointer">👑</button>
           </div>
 
@@ -699,7 +859,7 @@
     </main>
   </div>
 
-  <!-- Persistent Video Grid Storage (moved cleanly between Lobby, Docked, and Compact mounts) -->
+  <!-- Persistent Video Grid Storage (never destroys active streams when changing views) -->
   <div id="video-grid-storage" class="hidden">
     <div id="shared-video-grid" class="meeting-grid-dock single-tile"></div>
   </div>
@@ -711,12 +871,15 @@
       <h2 class="font-display text-3xl font-extrabold text-white">Match Complete!</h2>
       <p id="victory-subtitle" class="text-slate-300 text-sm mt-1 mb-5">Congratulations to the winners!</p>
       <div id="victory-podium" class="space-y-2.5 mb-6 text-left"></div>
-      <div class="flex gap-3">
+      <div class="flex flex-col sm:flex-row gap-2.5">
         <button id="btn-play-again" type="button" class="btn-emerald flex-1 py-3 rounded-xl font-bold text-sm text-white cursor-pointer">
           Play Again 🔄
         </button>
+        <button id="btn-victory-lobby" type="button" class="hidden flex-1 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 font-bold text-sm text-white transition cursor-pointer">
+          Return to Lobby 🔁
+        </button>
         <button id="btn-victory-home" type="button" class="flex-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 font-bold text-sm text-slate-200 transition cursor-pointer">
-          Back to Menu
+          Main Menu
         </button>
       </div>
     </div>
@@ -729,21 +892,21 @@
       <p id="confirm-desc" class="text-slate-400 text-sm mb-5">Are you sure you want to exit the current match?</p>
       <div class="flex gap-3">
         <button id="btn-confirm-cancel" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-200 cursor-pointer">Cancel</button>
-        <button id="btn-confirm-ok" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white cursor-pointer">Leave</button>
+        <button id="btn-confirm-ok" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white cursor-pointer">Confirm</button>
       </div>
     </div>
   </div>
 
   <script>
     /***************************************************************************
-     * LUDO ARENA — Complete Single-File Multiplayer Ludo + Video/Voice Meeting
-     * Clean, defensive, zero-dependency-conflict architecture for GitHub Pages
+     * BOARD ARENA — Classic 15x15 Ludo + Hard Snakes & Ladders
+     * Single-File GitHub Pages App with Reliable PeerJS Multiplayer + WebRTC Video/Voice
      ***************************************************************************/
     (function () {
       'use strict';
 
       // =======================================================================
-      // 1. CONSTANTS & 15x15 LUDO GEOMETRY
+      // 1. CONSTANTS: COLORS, LUDO GEOMETRY & HARD SNAKES & LADDERS MAP
       // =======================================================================
       const COLORS = [
         { id: 0, key: 'red',    name: 'Red',    hex: '#ef4444', bgClass: 'bg-red-500',    borderClass: 'border-red-500',    startIdx: 0  },
@@ -752,7 +915,7 @@
         { id: 3, key: 'blue',   name: 'Blue',   hex: '#3b82f6', bgClass: 'bg-blue-500',   borderClass: 'border-blue-500',   startIdx: 39 }
       ];
 
-      // 52-square clockwise main track [row, col]
+      // Classic 15x15 Ludo 52-square clockwise track [row, col]
       const MAIN_TRACK = [
         [6,1], [6,2], [6,3], [6,4], [6,5],
         [5,6], [4,6], [3,6], [2,6], [1,6], [0,6],
@@ -768,10 +931,8 @@
         [7,0], [6,0]
       ];
 
-      // 8 safe squares (4 colored start squares + 4 star squares)
       const SAFE_TRACK_INDICES = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
 
-      // 5-cell colored home lanes for each color
       const HOME_LANES = [
         [[7,1], [7,2], [7,3], [7,4], [7,5]],
         [[1,7], [2,7], [3,7], [4,7], [5,7]],
@@ -779,7 +940,6 @@
         [[13,7], [12,7], [11,7], [10,7], [9,7]]
       ];
 
-      // 4 yard token centers (in 0..15 grid coordinates)
       const YARD_SPOTS = [
         [[1.85, 1.85], [1.85, 3.15], [3.15, 1.85], [3.15, 3.15]],
         [[1.85, 10.85], [1.85, 12.15], [3.15, 10.85], [3.15, 12.15]],
@@ -787,12 +947,47 @@
         [[10.85, 1.85], [10.85, 3.15], [12.15, 1.85], [12.15, 3.15]]
       ];
 
-      // Center triangle finish anchor spots
       const FINISH_SPOTS = [
         [7.0, 6.18],
         [6.18, 7.0],
         [7.0, 7.82],
         [7.82, 7.0]
+      ];
+
+      // HARD SNAKES & LADDERS (12 Brutal Snakes vs 6 Ladders)
+      const SNL_LADDERS = {
+        4: 25,
+        13: 46,
+        33: 49,
+        42: 63,
+        50: 69,
+        74: 92
+      };
+
+      const SNL_SNAKES = {
+        27: 5,
+        40: 3,
+        43: 18,
+        54: 31,
+        66: 45,
+        76: 58,
+        82: 61,
+        89: 53,
+        94: 72,
+        97: 78,
+        98: 64,
+        99: 12 // Boss Snake!
+      };
+
+      const SNAKE_PALETTES = [
+        { body: '#ef4444', stripe: '#fde047', outline: '#450a0a' }, // Boss crimson/gold
+        { body: '#a855f7', stripe: '#f0abfc', outline: '#3b0764' },
+        { body: '#f97316', stripe: '#fed7aa', outline: '#431407' },
+        { body: '#ec4899', stripe: '#fbcfe8', outline: '#500724' },
+        { body: '#14b8a6', stripe: '#99f6e4', outline: '#042f2e' },
+        { body: '#84cc16', stripe: '#ecfccb', outline: '#1a2e05' },
+        { body: '#06b6d4', stripe: '#cffafe', outline: '#083344' },
+        { body: '#e11d48', stripe: '#fecdd3', outline: '#4c0519' }
       ];
 
       const DICE_PIPS = {
@@ -804,7 +999,7 @@
         6: [0, 2, 3, 5, 6, 8]
       };
 
-      const PEER_PREFIX = 'ludoarena-';
+      const PEER_PREFIX = 'boardarena-';
       const PEER_CONFIG = {
         debug: 1,
         config: {
@@ -812,6 +1007,8 @@
             { urls: 'stun:stun.l.google.com:19302' },
             { urls: 'stun:stun1.l.google.com:19302' },
             { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun3.l.google.com:19302' },
+            { urls: 'stun:stun4.l.google.com:19302' },
             { urls: 'stun:stun.cloudflare.com:3478' }
           ],
           iceCandidatePoolSize: 10
@@ -828,6 +1025,7 @@
       const app = {
         view: 'home', // 'home' | 'offline' | 'lobby' | 'game'
         mode: 'offline', // 'offline' | 'online'
+        selectedGame: 'ludo', // 'ludo' | 'snl'
         isHost: false,
         roomCode: '',
         myPeerId: null,
@@ -835,7 +1033,6 @@
         myName: 'Player',
         sfxEnabled: true,
 
-        // Offline setup seats
         offlineSeats: [
           { active: true, type: 'human', name: 'Player 1' },
           { active: true, type: 'bot',   name: 'Bot Green' },
@@ -843,22 +1040,19 @@
           { active: true, type: 'bot',   name: 'Bot Blue' }
         ],
 
-        // Online lobby seats (length 4, each null or { name, type, peerId, inCall, muted, camOn })
         roomSeats: [null, null, null, null],
 
-        // Active game state
         game: null,
         isAnimating: false,
         aiTimer: null,
         confirmCallback: null,
 
-        // PeerJS networking
         peer: null,
         hostConn: null,
         guestConns: new Map(),
 
         net: {
-          status: 'idle', // 'idle' | 'registering' | 'live' | 'reconnecting' | 'disconnected'
+          status: 'idle',
           roomReady: false,
           reconnectAttempts: 0,
           reconnectTimer: null,
@@ -871,26 +1065,25 @@
           isIntentionalClose: false
         },
 
-        // WebRTC Meeting Video + Voice State
         media: {
           inCall: false,
           localStream: null,
           muted: false,
           camOn: false,
           deafened: false,
-          layout: 'dock', // 'dock' | 'compact' | 'spotlight'
+          layout: 'dock',
           spotlightPeerId: null,
-          calls: new Map(),         // peerId -> MediaConnection
-          remoteStreams: new Map(), // peerId -> MediaStream
-          analysers: new Map(),     // peerId -> { analyser, data, source }
-          speakingMap: new Map(),   // peerId -> boolean
+          calls: new Map(),
+          remoteStreams: new Map(),
+          analysers: new Map(),
+          speakingMap: new Map(),
           audioCtx: null,
           vadRaf: null
         }
       };
 
       // =======================================================================
-      // 3. DOM HELPERS & TOASTS
+      // 3. DOM HELPERS, TOASTS & CLIPBOARD
       // =======================================================================
       const $ = (id) => document.getElementById(id);
 
@@ -898,14 +1091,14 @@
         const el = $(id);
         if (!el) return;
         el.addEventListener(event, (e) => {
-          try { handler(e); } catch (err) { console.error(`[LudoArena] Error in #${id}:`, err); }
+          try { handler(e); } catch (err) { console.error(`[BoardArena] #${id}:`, err); }
         });
       }
 
       function onAll(selector, event, handler) {
         document.querySelectorAll(selector).forEach((el) => {
           el.addEventListener(event, (e) => {
-            try { handler(e, el); } catch (err) { console.error(`[LudoArena] Error in ${selector}:`, err); }
+            try { handler(e, el); } catch (err) { console.error(`[BoardArena] ${selector}:`, err); }
           });
         });
       }
@@ -971,7 +1164,7 @@
       }
 
       // =======================================================================
-      // 4. WEB AUDIO API SOUND EFFECTS
+      // 4. WEB AUDIO API SOUND EFFECTS (LUDO + SNAKES & LADDERS)
       // =======================================================================
       const SFX = {
         ctx: null,
@@ -1016,6 +1209,27 @@
           this.tone(420, 0.1, 'sawtooth', 0.11, 0);
           this.tone(220, 0.18, 'sawtooth', 0.11, 0.09);
         },
+        ladder() {
+          [440, 554, 659, 880, 1046].forEach((f, idx) => this.tone(f, 0.12, 'triangle', 0.13, idx * 0.065));
+        },
+        snake() {
+          const ctx = this.getCtx();
+          if (!ctx) return;
+          try {
+            // Sliding pitch drop
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(580, ctx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(130, ctx.currentTime + 0.48);
+            gain.gain.setValueAtTime(0.11, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.52);
+          } catch (e) {}
+        },
         finish() {
           [523, 659, 784, 1046].forEach((f, idx) => this.tone(f, 0.16, 'triangle', 0.13, idx * 0.08));
         },
@@ -1025,15 +1239,12 @@
       };
 
       // =======================================================================
-      // 5. BOARD RENDERING & TOKEN GEOMETRY
+      // 5. BOARD BUILDERS: LUDO (15x15) & HARD SNAKES & LADDERS (10x10 + SVG)
       // =======================================================================
       function buildLudoBoard() {
         const grid = $('ludo-board-grid');
         if (!grid) return;
         grid.innerHTML = '';
-
-        const trackMap = new Map();
-        MAIN_TRACK.forEach(([r, c], idx) => trackMap.set(`${r},${c}`, idx));
 
         const homeMap = new Map();
         HOME_LANES.forEach((lane, colorIdx) => {
@@ -1043,21 +1254,16 @@
         const startColorMap = new Map([
           ['6,1', 'red'], ['1,8', 'green'], ['8,13', 'yellow'], ['13,6', 'blue']
         ]);
-
         const starCells = new Set(['2,6', '6,12', '12,8', '8,2']);
 
         for (let r = 0; r < 15; r++) {
           for (let c = 0; c < 15; c++) {
-            // 4 Yards (6x6 each)
             if (r === 0 && c === 0) { grid.appendChild(createYardEl('red', 0)); continue; }
             if (r === 0 && c === 9) { grid.appendChild(createYardEl('green', 1)); continue; }
             if (r === 9 && c === 9) { grid.appendChild(createYardEl('yellow', 2)); continue; }
             if (r === 9 && c === 0) { grid.appendChild(createYardEl('blue', 3)); continue; }
-
-            // Skip cells covered by yards
             if ((r < 6 && c < 6) || (r < 6 && c >= 9) || (r >= 9 && c >= 9) || (r >= 9 && c < 6)) continue;
 
-            // Center 3x3 Home Triangles
             if (r === 6 && c === 6) {
               const center = document.createElement('div');
               center.className = 'center-home';
@@ -1076,11 +1282,9 @@
             }
             if (r >= 6 && r <= 8 && c >= 6 && c <= 8) continue;
 
-            // Standard Track / Home Lane Cell
             const cell = document.createElement('div');
             cell.className = 'cell';
             const key = `${r},${c}`;
-
             if (homeMap.has(key)) {
               cell.classList.add(`path-${homeMap.get(key)}`);
             } else if (startColorMap.has(key)) {
@@ -1090,7 +1294,6 @@
               cell.classList.add('bg-slate-200');
               cell.innerHTML = `<span class="text-slate-600 text-[10px] sm:text-xs font-bold">★</span>`;
             }
-
             grid.appendChild(cell);
           }
         }
@@ -1111,7 +1314,158 @@
         return yard;
       }
 
-      function getTokenGridCoord(seatIdx, tokenIdx, step) {
+      // Snakes & Ladders Boustrophedon Coordinate Helper (1 bottom-left -> 100 top-left)
+      function getSnlRowCol(square) {
+        const sq = Math.max(1, Math.min(100, square));
+        const zero = sq - 1;
+        const rowFromBottom = Math.floor(zero / 10);
+        const row = 9 - rowFromBottom;
+        const colInRow = zero % 10;
+        const col = rowFromBottom % 2 === 0 ? colInRow : (9 - colInRow);
+        return { row, col };
+      }
+
+      function getSnlCenterSVG(square) {
+        const { row, col } = getSnlRowCol(square);
+        return { x: (col + 0.5) * 100, y: (row + 0.5) * 100 };
+      }
+
+      function buildSnlBoard() {
+        const grid = $('snl-grid');
+        const svg = $('snl-svg-overlay');
+        if (!grid || !svg) return;
+        grid.innerHTML = '';
+
+        // Build 10x10 cells in DOM order (top row r=0 to bottom row r=9)
+        for (let r = 0; r < 10; r++) {
+          const rowFromBottom = 9 - r;
+          for (let c = 0; c < 10; c++) {
+            const colInRow = rowFromBottom % 2 === 0 ? c : (9 - c);
+            const num = rowFromBottom * 10 + colInRow + 1;
+
+            const cell = document.createElement('div');
+            const checker = (r + c) % 2 === 0 ? 'snl-cell-a' : 'snl-cell-b';
+            cell.className = `snl-cell ${checker}`;
+            if (num === 100) cell.classList.add('snl-cell-100');
+            else if (num === 1) cell.classList.add('snl-cell-1');
+            else if (num === 99) cell.classList.add('snl-cell-boss');
+
+            let badge = '';
+            if (num === 100) badge = '<span class="snl-badge text-slate-950">👑</span>';
+            else if (num === 1) badge = '<span class="snl-badge text-emerald-200">START</span>';
+            else if (num === 99) badge = '<span class="snl-badge text-red-200">☠️→12</span>';
+            else if (SNL_SNAKES[num]) badge = `<span class="snl-badge text-red-300">↓${SNL_SNAKES[num]}</span>`;
+            else if (SNL_LADDERS[num]) badge = `<span class="snl-badge text-emerald-300">↑${SNL_LADDERS[num]}</span>`;
+
+            cell.innerHTML = `<span class="snl-num">${num}</span>${badge}`;
+            grid.appendChild(cell);
+          }
+        }
+
+        // Render Crisp SVG Ladders & Curved Patterned Snakes
+        let svgContent = `
+          <defs>
+            <filter id="snl-shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.55" />
+            </filter>
+          </defs>
+        `;
+
+        // 1. Wooden Ladders (drawn underneath snakes)
+        Object.entries(SNL_LADDERS).forEach(([startStr, end]) => {
+          const p1 = getSnlCenterSVG(Number(startStr));
+          const p2 = getSnlCenterSVG(end);
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const halfW = 13;
+
+          const r1x1 = p1.x + nx * halfW, r1y1 = p1.y + ny * halfW;
+          const r1x2 = p2.x + nx * halfW, r1y2 = p2.y + ny * halfW;
+          const r2x1 = p1.x - nx * halfW, r2y1 = p1.y - ny * halfW;
+          const r2x2 = p2.x - nx * halfW, r2y2 = p2.y - ny * halfW;
+
+          const rungCount = Math.max(4, Math.floor(len / 34));
+          let rungs = '';
+          for (let i = 1; i < rungCount; i++) {
+            const t = i / rungCount;
+            const cx = p1.x + dx * t;
+            const cy = p1.y + dy * t;
+            rungs += `<line x1="${(cx + nx * halfW).toFixed(1)}" y1="${(cy + ny * halfW).toFixed(1)}" x2="${(cx - nx * halfW).toFixed(1)}" y2="${(cy - ny * halfW).toFixed(1)}" stroke="#fde68a" stroke-width="5" stroke-linecap="round" />`;
+          }
+
+          svgContent += `
+            <g filter="url(#snl-shadow)" opacity="0.92">
+              ${rungs}
+              <line x1="${r1x1.toFixed(1)}" y1="${r1y1.toFixed(1)}" x2="${r1x2.toFixed(1)}" y2="${r1y2.toFixed(1)}" stroke="#92400e" stroke-width="8" stroke-linecap="round" />
+              <line x1="${r1x1.toFixed(1)}" y1="${r1y1.toFixed(1)}" x2="${r1x2.toFixed(1)}" y2="${r1y2.toFixed(1)}" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" />
+              <line x1="${r2x1.toFixed(1)}" y1="${r2y1.toFixed(1)}" x2="${r2x2.toFixed(1)}" y2="${r2y2.toFixed(1)}" stroke="#92400e" stroke-width="8" stroke-linecap="round" />
+              <line x1="${r2x1.toFixed(1)}" y1="${r2y1.toFixed(1)}" x2="${r2x2.toFixed(1)}" y2="${r2y2.toFixed(1)}" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" />
+            </g>
+          `;
+        });
+
+        // 2. Curved Patterned Snakes (12 Brutal Snakes)
+        const snakeEntries = Object.entries(SNL_SNAKES);
+        snakeEntries.forEach(([headStr, tail], idx) => {
+          const headNum = Number(headStr);
+          const isBoss = headNum === 99;
+          const pal = isBoss ? SNAKE_PALETTES[0] : SNAKE_PALETTES[(idx % (SNAKE_PALETTES.length - 1)) + 1];
+
+          const h = getSnlCenterSVG(headNum);
+          const t = getSnlCenterSVG(tail);
+          const dx = t.x - h.x;
+          const dy = t.y - h.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const nx = -dy / len;
+          const ny = dx / len;
+          const amp = Math.min(72, Math.max(30, len * 0.17)) * (idx % 2 === 0 ? 1 : -1);
+
+          // S-curve control points
+          const c1x = h.x + dx * 0.30 + nx * amp;
+          const c1y = h.y + dy * 0.30 + ny * amp;
+          const c2x = h.x + dx * 0.70 - nx * amp;
+          const c2y = h.y + dy * 0.70 - ny * amp;
+
+          const pathD = `M ${h.x.toFixed(1)} ${h.y.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${t.x.toFixed(1)} ${t.y.toFixed(1)}`;
+          const strokeW = isBoss ? 17 : 13;
+
+          // Head angle facing away from first control point
+          const angleRad = Math.atan2(h.y - c1y, h.x - c1x);
+          const angleDeg = (angleRad * 180) / Math.PI;
+
+          svgContent += `
+            <g filter="url(#snl-shadow)" opacity="${isBoss ? '0.98' : '0.90'}">
+              <!-- Dark Outline -->
+              <path d="${pathD}" fill="none" stroke="${pal.outline}" stroke-width="${strokeW + 5}" stroke-linecap="round" />
+              <!-- Main Body -->
+              <path d="${pathD}" fill="none" stroke="${pal.body}" stroke-width="${strokeW}" stroke-linecap="round" />
+              <!-- Patterned Stripes -->
+              <path d="${pathD}" fill="none" stroke="${pal.stripe}" stroke-width="${Math.max(4, strokeW - 6)}" stroke-dasharray="6 14" stroke-linecap="round" opacity="0.85" />
+              <!-- Tapered Tail Tip -->
+              <circle cx="${t.x.toFixed(1)}" cy="${t.y.toFixed(1)}" r="${isBoss ? 5 : 4}" fill="${pal.body}" stroke="${pal.outline}" stroke-width="2" />
+              <!-- Snake Head with Eyes & Forked Tongue -->
+              <g transform="translate(${h.x.toFixed(1)}, ${h.y.toFixed(1)}) rotate(${angleDeg.toFixed(1)})">
+                <path d="M 11 0 L 21 0 M 21 0 L 26 -4 M 21 0 L 26 4" stroke="#f43f5e" stroke-width="2.4" fill="none" stroke-linecap="round" />
+                <ellipse cx="0" cy="0" rx="${isBoss ? 16 : 13}" ry="${isBoss ? 11.5 : 9.5}" fill="${pal.body}" stroke="${pal.outline}" stroke-width="2.5" />
+                <circle cx="5" cy="-4.5" r="3" fill="#ffffff" />
+                <circle cx="6" cy="-4.5" r="1.4" fill="#0f172a" />
+                <circle cx="5" cy="4.5" r="3" fill="#ffffff" />
+                <circle cx="6" cy="4.5" r="1.4" fill="#0f172a" />
+              </g>
+            </g>
+          `;
+        });
+
+        svg.innerHTML = svgContent;
+      }
+
+      // =======================================================================
+      // 6. TOKEN RENDERING (BOTH GAMES)
+      // =======================================================================
+      function getLudoTokenGridCoord(seatIdx, tokenIdx, step) {
         if (step === -1) {
           const [r, c] = YARD_SPOTS[seatIdx][tokenIdx];
           return { row: r, col: c, cellKey: `yard-${seatIdx}-${tokenIdx}` };
@@ -1134,18 +1488,25 @@
         return (COLORS[seatIdx].startIdx + step) % 52;
       }
 
-      function renderTokens(immediate = false) {
+      function renderTokens(immediate = false, slidingSeat = -1) {
         const layer = $('token-layer');
         if (!layer || !app.game) return;
 
-        // Group tokens by cellKey so stacked tokens spread nicely
+        if (app.game.gameType === 'snl') {
+          renderSnlTokens(layer, immediate, slidingSeat);
+        } else {
+          renderLudoTokens(layer, immediate);
+        }
+      }
+
+      function renderLudoTokens(layer, immediate) {
         const groups = new Map();
         const coords = [];
 
         app.game.players.forEach((p, seatIdx) => {
           if (!p || !p.active) return;
           p.tokens.forEach((step, tokenIdx) => {
-            const pos = getTokenGridCoord(seatIdx, tokenIdx, step);
+            const pos = getLudoTokenGridCoord(seatIdx, tokenIdx, step);
             coords.push({ seatIdx, tokenIdx, step, ...pos });
             if (!groups.has(pos.cellKey)) groups.set(pos.cellKey, []);
             groups.get(pos.cellKey).push(`${seatIdx}-${tokenIdx}`);
@@ -1157,7 +1518,6 @@
           canInteract && app.game.phase === 'MOVE' ? app.game.validMoves : []
         );
 
-        // Keep existing token DOM nodes for smooth CSS transitions
         const activeIds = new Set();
 
         coords.forEach(({ seatIdx, tokenIdx, row, col, cellKey }) => {
@@ -1171,25 +1531,19 @@
             el.className = `token token-${COLORS[seatIdx].key}`;
             el.innerHTML = `<div class="token-body"></div>`;
             el.addEventListener('click', () => {
-              if (!app.game || app.isAnimating) return;
+              if (!app.game || app.isAnimating || app.game.gameType !== 'ludo') return;
               if (app.game.turn === seatIdx && app.game.phase === 'MOVE') {
-                handleTokenClick(seatIdx, tokenIdx);
+                handleLudoTokenClick(seatIdx, tokenIdx);
               }
             });
             layer.appendChild(el);
           }
 
-          if (immediate) {
-            el.style.transition = 'none';
-          } else {
-            el.style.transition = '';
-          }
+          el.style.transition = immediate ? 'none' : '';
 
           const stack = groups.get(cellKey) || [];
           const idxInStack = stack.indexOf(`${seatIdx}-${tokenIdx}`);
-          let offsetX = 0;
-          let offsetY = 0;
-          let scale = 1;
+          let offsetX = 0, offsetY = 0, scale = 1;
 
           if (stack.length === 2) {
             offsetX = idxInStack === 0 ? -0.18 : 0.18;
@@ -1204,10 +1558,8 @@
             scale = 0.72;
           }
 
-          const leftPct = ((col + offsetX) / 15) * 100;
-          const topPct = ((row + offsetY) / 15) * 100;
-          el.style.left = `${leftPct}%`;
-          el.style.top = `${topPct}%`;
+          el.style.left = `${((col + offsetX) / 15) * 100}%`;
+          el.style.top = `${((row + offsetY) / 15) * 100}%`;
           el.style.transform = `translate(-50%, -50%) scale(${scale})`;
 
           const isMovable = app.game.turn === seatIdx && movableSet.has(tokenIdx);
@@ -1215,7 +1567,80 @@
           el.style.zIndex = isMovable ? '45' : (app.game.turn === seatIdx ? '32' : '25');
         });
 
-        // Remove unused tokens
+        Array.from(layer.children).forEach((child) => {
+          if (!activeIds.has(child.id)) child.remove();
+        });
+
+        if (immediate) {
+          requestAnimationFrame(() => {
+            Array.from(layer.children).forEach((c) => { c.style.transition = ''; });
+          });
+        }
+      }
+
+      function renderSnlTokens(layer, immediate, slidingSeat = -1) {
+        const groups = new Map();
+        const activePlayers = app.game.players.filter((p) => p && p.active);
+
+        activePlayers.forEach((p) => {
+          const key = `sq-${p.pos}`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(p.id);
+        });
+
+        const activeIds = new Set();
+
+        activePlayers.forEach((p) => {
+          const id = `snl-tok-${p.id}`;
+          activeIds.add(id);
+
+          let el = $(id);
+          if (!el) {
+            el = document.createElement('div');
+            el.id = id;
+            el.className = `token snl-token token-${COLORS[p.id].key}`;
+            const initials = (p.name || COLORS[p.id].name).slice(0, 1).toUpperCase();
+            el.innerHTML = `<div class="token-body">${escapeHtml(initials)}</div>`;
+            layer.appendChild(el);
+          }
+
+          el.style.transition = immediate ? 'none' : '';
+          el.classList.toggle('snl-sliding', p.id === slidingSeat);
+
+          let leftPct, topPct, scale = 1;
+          const stack = groups.get(`sq-${p.pos}`) || [];
+          const idxInStack = stack.indexOf(p.id);
+
+          if (p.pos === 0) {
+            // Staging neatly near the bottom edge of square 1
+            const offsets = [[2.4, 96.5], [4.6, 96.5], [6.8, 96.5], [9.0, 96.5]];
+            [leftPct, topPct] = offsets[p.id] || [5, 96.5];
+            scale = 0.78;
+          } else {
+            const { row, col } = getSnlRowCol(p.pos);
+            let ox = 0, oy = 0;
+            if (stack.length === 2) {
+              ox = idxInStack === 0 ? -1.8 : 1.8;
+              scale = 0.88;
+            } else if (stack.length === 3) {
+              const pts = [[-1.8, -1.5], [1.8, -1.5], [0, 1.8]];
+              [ox, oy] = pts[idxInStack] || [0, 0];
+              scale = 0.82;
+            } else if (stack.length >= 4) {
+              const pts = [[-1.8, -1.8], [1.8, -1.8], [-1.8, 1.8], [1.8, 1.8]];
+              [ox, oy] = pts[idxInStack % 4];
+              scale = 0.78;
+            }
+            leftPct = (col + 0.5) * 10 + ox;
+            topPct = (row + 0.5) * 10 + oy;
+          }
+
+          el.style.left = `${leftPct}%`;
+          el.style.top = `${topPct}%`;
+          el.style.transform = `translate(-50%, -50%) scale(${scale})`;
+          el.style.zIndex = p.id === slidingSeat ? '50' : (app.game.turn === p.id ? '35' : '25');
+        });
+
         Array.from(layer.children).forEach((child) => {
           if (!activeIds.has(child.id)) child.remove();
         });
@@ -1228,33 +1653,37 @@
       }
 
       // =======================================================================
-      // 6. CORE LUDO RULES ENGINE
+      // 7. DUAL-GAME RULES ENGINE (LUDO + HARD SNAKES & LADDERS)
       // =======================================================================
-      function createGameState(playersConfig) {
+      function createGameState(gameType, playersConfig) {
         const players = playersConfig.map((cfg, idx) => ({
           id: idx,
           active: !!(cfg && cfg.active),
           name: cfg ? cfg.name : COLORS[idx].name,
-          type: cfg ? cfg.type : 'bot', // 'human' | 'bot'
+          type: cfg ? cfg.type : 'bot',
           peerId: cfg ? (cfg.peerId || null) : null,
-          tokens: [-1, -1, -1, -1],
+          tokens: [-1, -1, -1, -1], // Ludo
+          pos: 0,                   // Snakes & Ladders (0..100)
           finished: false
         }));
 
         const firstActive = players.findIndex((p) => p.active);
+        const firstIdx = firstActive >= 0 ? firstActive : 0;
+
         return {
+          gameType, // 'ludo' | 'snl'
           players,
-          turn: firstActive >= 0 ? firstActive : 0,
+          turn: firstIdx,
           phase: 'ROLL', // 'ROLL' | 'MOVE' | 'OVER'
           dice: 1,
           sixesCount: 0,
           validMoves: [],
           rankings: [],
-          lastMessage: `${players[firstActive >= 0 ? firstActive : 0].name}'s turn to roll!`
+          lastMessage: `${players[firstIdx].name}'s turn to roll!`
         };
       }
 
-      function computeValidMoves(player, diceVal) {
+      function computeLudoValidMoves(player, diceVal) {
         const valid = [];
         player.tokens.forEach((step, idx) => {
           if (step === -1) {
@@ -1300,77 +1729,14 @@
         executeRoll(app.game.turn);
       }
 
-      function handleTokenClick(seatIdx, tokenIdx) {
-        if (!canLocalPlayerInteract() || app.game.phase !== 'MOVE') return;
+      function handleLudoTokenClick(seatIdx, tokenIdx) {
+        if (!canLocalPlayerInteract() || app.game.phase !== 'MOVE' || app.game.gameType !== 'ludo') return;
         if (seatIdx !== app.game.turn || !app.game.validMoves.includes(tokenIdx)) return;
-
         if (app.mode === 'online' && !app.isHost) {
           sendToHost({ type: 'ACTION_MOVE', seat: app.mySeat, tokenIdx });
           return;
         }
-        executeMove(seatIdx, tokenIdx);
-      }
-
-      function executeRoll(seatIdx) {
-        if (!app.game || app.game.phase !== 'ROLL' || app.game.turn !== seatIdx || app.isAnimating) return;
-
-        const diceVal = Math.floor(Math.random() * 6) + 1;
-        app.isAnimating = true;
-        SFX.roll();
-
-        if (app.mode === 'online' && app.isHost) {
-          broadcastToGuests({ type: 'DICE_ROLL_ANIM', seat: seatIdx, diceVal });
-        }
-
-        animateDiceVisual(diceVal, () => {
-          app.isAnimating = false;
-          if (!app.game) return;
-
-          app.game.dice = diceVal;
-          const player = app.game.players[seatIdx];
-
-          if (diceVal === 6) {
-            app.game.sixesCount += 1;
-            if (app.game.sixesCount >= 3) {
-              app.game.sixesCount = 0;
-              app.game.validMoves = [];
-              app.game.lastMessage = `${player.name} rolled three 6s in a row! Turn forfeited.`;
-              addChatLog(`⚠️ ${app.game.lastMessage}`);
-              app.game.turn = getNextActiveTurn(seatIdx);
-              app.game.phase = 'ROLL';
-              syncAndRefresh();
-              scheduleAITurnIfNeeded();
-              return;
-            }
-          } else {
-            app.game.sixesCount = 0;
-          }
-
-          const valid = computeValidMoves(player, diceVal);
-          app.game.validMoves = valid;
-
-          if (valid.length === 0) {
-            app.game.lastMessage = `${player.name} rolled ${diceVal} — no valid moves.`;
-            app.game.turn = getNextActiveTurn(seatIdx);
-            app.game.phase = 'ROLL';
-            app.game.sixesCount = 0;
-            syncAndRefresh();
-            scheduleAITurnIfNeeded();
-            return;
-          }
-
-          app.game.phase = 'MOVE';
-          app.game.lastMessage = `${player.name} rolled ${diceVal}! Select a glowing token.`;
-          syncAndRefresh();
-
-          if (player.type === 'bot') {
-            clearTimeout(app.aiTimer);
-            app.aiTimer = setTimeout(() => {
-              const chosen = pickBestAIMove(seatIdx, valid, diceVal);
-              executeMove(seatIdx, chosen);
-            }, 520);
-          }
-        });
+        executeLudoMove(seatIdx, tokenIdx);
       }
 
       function animateDiceVisual(finalVal, onDone) {
@@ -1389,7 +1755,78 @@
         }, 55);
       }
 
-      async function executeMove(seatIdx, tokenIdx) {
+      function executeRoll(seatIdx) {
+        if (!app.game || app.game.phase !== 'ROLL' || app.game.turn !== seatIdx || app.isAnimating) return;
+
+        const diceVal = Math.floor(Math.random() * 6) + 1;
+        app.isAnimating = true;
+        SFX.roll();
+
+        if (app.mode === 'online' && app.isHost) {
+          broadcastToGuests({ type: 'DICE_ROLL_ANIM', seat: seatIdx, diceVal });
+        }
+
+        animateDiceVisual(diceVal, () => {
+          if (!app.game) { app.isAnimating = false; return; }
+          app.game.dice = diceVal;
+
+          if (app.game.gameType === 'snl') {
+            executeSnlAfterRoll(seatIdx, diceVal);
+          } else {
+            executeLudoAfterRoll(seatIdx, diceVal);
+          }
+        });
+      }
+
+      // --- LUDO AFTER ROLL & MOVE ---
+      function executeLudoAfterRoll(seatIdx, diceVal) {
+        app.isAnimating = false;
+        const player = app.game.players[seatIdx];
+
+        if (diceVal === 6) {
+          app.game.sixesCount += 1;
+          if (app.game.sixesCount >= 3) {
+            app.game.sixesCount = 0;
+            app.game.validMoves = [];
+            app.game.lastMessage = `${player.name} rolled three 6s in a row! Turn forfeited.`;
+            addChatLog(`⚠️ ${app.game.lastMessage}`);
+            app.game.turn = getNextActiveTurn(seatIdx);
+            app.game.phase = 'ROLL';
+            syncAndRefresh();
+            scheduleAITurnIfNeeded();
+            return;
+          }
+        } else {
+          app.game.sixesCount = 0;
+        }
+
+        const valid = computeLudoValidMoves(player, diceVal);
+        app.game.validMoves = valid;
+
+        if (valid.length === 0) {
+          app.game.lastMessage = `${player.name} rolled ${diceVal} — no valid moves.`;
+          app.game.turn = getNextActiveTurn(seatIdx);
+          app.game.phase = 'ROLL';
+          app.game.sixesCount = 0;
+          syncAndRefresh();
+          scheduleAITurnIfNeeded();
+          return;
+        }
+
+        app.game.phase = 'MOVE';
+        app.game.lastMessage = `${player.name} rolled ${diceVal}! Select a glowing token.`;
+        syncAndRefresh();
+
+        if (player.type === 'bot') {
+          clearTimeout(app.aiTimer);
+          app.aiTimer = setTimeout(() => {
+            const chosen = pickBestLudoAIMove(seatIdx, valid, diceVal);
+            executeLudoMove(seatIdx, chosen);
+          }, 520);
+        }
+      }
+
+      async function executeLudoMove(seatIdx, tokenIdx) {
         if (!app.game || app.game.phase !== 'MOVE' || app.game.turn !== seatIdx || app.isAnimating) return;
         if (!app.game.validMoves.includes(tokenIdx)) return;
 
@@ -1400,12 +1837,11 @@
         const targetStep = startStep === -1 ? 0 : startStep + diceVal;
 
         if (app.mode === 'online' && app.isHost) {
-          broadcastToGuests({ type: 'TOKEN_MOVE_ANIM', seat: seatIdx, tokenIdx, startStep, targetStep });
+          broadcastToGuests({ type: 'LUDO_MOVE_ANIM', seat: seatIdx, tokenIdx, startStep, targetStep });
         }
 
-        await animateTokenSteps(seatIdx, tokenIdx, startStep, targetStep);
+        await animateLudoTokenSteps(seatIdx, tokenIdx, startStep, targetStep);
 
-        // Check captures on main track (0..50)
         let capturedNames = [];
         if (targetStep >= 0 && targetStep <= 50) {
           const destTrack = getGlobalTrackIndex(seatIdx, targetStep);
@@ -1431,7 +1867,6 @@
           addChatLog(`🏠 ${player.name} brought a token home!`);
         }
 
-        // Check if player finished all 4 tokens
         let playerJustWon = false;
         if (player.tokens.every((t) => t === 56) && !player.finished) {
           player.finished = true;
@@ -1440,7 +1875,6 @@
           addChatLog(`🏆 ${player.name} finished in #${app.game.rankings.length} place!`);
         }
 
-        // Check if match is over
         const activeCount = app.game.players.filter((p) => p && p.active).length;
         const remaining = app.game.players.filter((p) => p && p.active && !p.finished);
 
@@ -1448,7 +1882,7 @@
           if (remaining.length === 1) app.game.rankings.push(remaining[0].id);
           app.game.phase = 'OVER';
           app.game.validMoves = [];
-          app.game.lastMessage = `🏆 ${app.game.players[app.game.rankings[0]].name} wins the match!`;
+          app.game.lastMessage = `🏆 ${app.game.players[app.game.rankings[0]].name} wins the Ludo match!`;
           app.isAnimating = false;
           SFX.victory();
           syncAndRefresh();
@@ -1456,7 +1890,6 @@
           return;
         }
 
-        // Extra turn conditions: rolled 6, captured opponent, or reached home finish (unless player already finished all 4)
         const extraTurn = !playerJustWon && (diceVal === 6 || capturedNames.length > 0 || reachedFinish);
         if (extraTurn) {
           app.game.turn = seatIdx;
@@ -1480,11 +1913,10 @@
         scheduleAITurnIfNeeded();
       }
 
-      function animateTokenSteps(seatIdx, tokenIdx, startStep, targetStep) {
+      function animateLudoTokenSteps(seatIdx, tokenIdx, startStep, targetStep) {
         return new Promise((resolve) => {
           if (!app.game) { resolve(); return; }
           const player = app.game.players[seatIdx];
-
           if (startStep === -1) {
             player.tokens[tokenIdx] = 0;
             SFX.unlock();
@@ -1492,25 +1924,20 @@
             setTimeout(resolve, 220);
             return;
           }
-
           let cur = startStep;
           const stepNext = () => {
             cur += 1;
             player.tokens[tokenIdx] = cur;
             SFX.step();
             renderTokens(false);
-            if (cur >= targetStep) {
-              setTimeout(resolve, 170);
-            } else {
-              setTimeout(stepNext, 145);
-            }
+            if (cur >= targetStep) setTimeout(resolve, 170);
+            else setTimeout(stepNext, 145);
           };
           stepNext();
         });
       }
 
-      // Smart AI Heuristic
-      function pickBestAIMove(seatIdx, validMoves, diceVal) {
+      function pickBestLudoAIMove(seatIdx, validMoves, diceVal) {
         const player = app.game.players[seatIdx];
         let bestMove = validMoves[0];
         let bestScore = -9999;
@@ -1519,16 +1946,13 @@
           const curStep = player.tokens[tokIdx];
           const nextStep = curStep === -1 ? 0 : curStep + diceVal;
           let score = 0;
-
-          if (nextStep === 56) score += 120; // Finish token
-          if (curStep === -1 && diceVal === 6) score += 75; // Unlock from yard
-          if (nextStep >= 51 && curStep < 51) score += 65; // Enter safe home lane
+          if (nextStep === 56) score += 120;
+          if (curStep === -1 && diceVal === 6) score += 75;
+          if (nextStep >= 51 && curStep < 51) score += 65;
 
           if (nextStep >= 0 && nextStep <= 50) {
             const destTrack = getGlobalTrackIndex(seatIdx, nextStep);
             if (SAFE_TRACK_INDICES.has(destTrack)) score += 35;
-
-            // Check capture opportunity
             if (!SAFE_TRACK_INDICES.has(destTrack)) {
               app.game.players.forEach((opp, oppIdx) => {
                 if (!opp || !opp.active || oppIdx === seatIdx) return;
@@ -1540,16 +1964,157 @@
               });
             }
           }
-
-          // Slightly prefer advancing tokens further along
           score += Math.max(0, nextStep) * 0.6 + Math.random() * 4;
-          if (score > bestScore) {
-            bestScore = score;
-            bestMove = tokIdx;
-          }
+          if (score > bestScore) { bestScore = score; bestMove = tokIdx; }
         });
-
         return bestMove;
+      }
+
+      // --- HARD SNAKES & LADDERS ENGINE ---
+      async function executeSnlAfterRoll(seatIdx, diceVal) {
+        const player = app.game.players[seatIdx];
+
+        // 3 consecutive sixes forfeits 3rd roll & ends turn
+        if (diceVal === 6) {
+          app.game.sixesCount += 1;
+          if (app.game.sixesCount >= 3) {
+            app.game.sixesCount = 0;
+            app.game.lastMessage = `⚠️ ${player.name} rolled three 6s in a row! Roll forfeited.`;
+            addChatLog(app.game.lastMessage);
+            app.game.turn = getNextActiveTurn(seatIdx);
+            app.game.phase = 'ROLL';
+            app.isAnimating = false;
+            syncAndRefresh();
+            scheduleAITurnIfNeeded();
+            return;
+          }
+        } else {
+          app.game.sixesCount = 0;
+        }
+
+        // Compute step-by-step path including exact-100 bounce-back
+        const hopPath = [];
+        let cur = player.pos;
+        let dir = 1;
+        let bounced = false;
+        for (let i = 0; i < diceVal; i++) {
+          cur += dir;
+          if (cur > 100) {
+            cur = 99;
+            dir = -1;
+            bounced = true;
+          }
+          hopPath.push(cur);
+        }
+
+        const landedSq = hopPath[hopPath.length - 1];
+        let jumpType = null; // 'snake' | 'ladder' | null
+        let jumpDest = landedSq;
+
+        if (SNL_LADDERS[landedSq]) {
+          jumpType = 'ladder';
+          jumpDest = SNL_LADDERS[landedSq];
+        } else if (SNL_SNAKES[landedSq]) {
+          jumpType = 'snake';
+          jumpDest = SNL_SNAKES[landedSq];
+        }
+
+        if (app.mode === 'online' && app.isHost) {
+          broadcastToGuests({ type: 'SNL_MOVE_ANIM', seat: seatIdx, hopPath, jumpType, jumpDest });
+        }
+
+        await animateSnlMove(seatIdx, hopPath, jumpType, jumpDest);
+
+        // Log events
+        if (bounced) {
+          addChatLog(`↩️ ${player.name} overshot 100 and bounced back to ${landedSq}!`);
+        }
+        if (jumpType === 'ladder') {
+          addChatLog(`🪜 ${player.name} climbed a ladder: ${landedSq} → ${jumpDest}!`);
+        } else if (jumpType === 'snake') {
+          const bossTag = landedSq === 99 ? ' ☠️ BOSS SNAKE!' : '';
+          addChatLog(`🐍 ${player.name} got bitten: ${landedSq} → ${jumpDest}!${bossTag}`);
+        }
+
+        // Check win (exact 100)
+        let playerJustWon = false;
+        if (player.pos === 100 && !player.finished) {
+          player.finished = true;
+          app.game.rankings.push(seatIdx);
+          playerJustWon = true;
+          SFX.finish();
+          addChatLog(`🏆 ${player.name} reached 100 (#${app.game.rankings.length} place)!`);
+        }
+
+        const activeCount = app.game.players.filter((p) => p && p.active).length;
+        const remaining = app.game.players.filter((p) => p && p.active && !p.finished);
+
+        if (remaining.length <= 1 && activeCount >= 2) {
+          if (remaining.length === 1) app.game.rankings.push(remaining[0].id);
+          app.game.phase = 'OVER';
+          app.game.lastMessage = `🏆 ${app.game.players[app.game.rankings[0]].name} conquered Hard Snakes & Ladders!`;
+          app.isAnimating = false;
+          SFX.victory();
+          syncAndRefresh();
+          showVictoryModal();
+          return;
+        }
+
+        // Hard Rule: Rolling a 6 grants a bonus roll EXCEPT if bitten by a snake (or won)
+        const extraTurn = !playerJustWon && diceVal === 6 && jumpType !== 'snake';
+        if (extraTurn) {
+          app.game.turn = seatIdx;
+          app.game.phase = 'ROLL';
+          app.game.lastMessage = `🎲 ${player.name} rolled 6 — bonus roll!`;
+        } else {
+          app.game.turn = getNextActiveTurn(seatIdx);
+          app.game.phase = 'ROLL';
+          app.game.sixesCount = 0;
+          if (jumpType === 'snake') {
+            app.game.lastMessage = `🐍 ${player.name} slid to ${jumpDest}! ${app.game.players[app.game.turn].name}'s turn.`;
+          } else {
+            app.game.lastMessage = `${app.game.players[app.game.turn].name}'s turn to roll!`;
+          }
+        }
+
+        app.isAnimating = false;
+        syncAndRefresh();
+        scheduleAITurnIfNeeded();
+      }
+
+      function animateSnlMove(seatIdx, hopPath, jumpType, jumpDest) {
+        return new Promise((resolve) => {
+          if (!app.game) { resolve(); return; }
+          const player = app.game.players[seatIdx];
+          let idx = 0;
+
+          const doHop = () => {
+            if (!app.game) { resolve(); return; }
+            if (idx < hopPath.length) {
+              player.pos = hopPath[idx];
+              SFX.step();
+              renderTokens(false, -1);
+              idx += 1;
+              setTimeout(doHop, 185);
+            } else if (jumpType) {
+              setTimeout(() => {
+                if (!app.game) { resolve(); return; }
+                if (jumpType === 'ladder') SFX.ladder();
+                else SFX.snake();
+                player.pos = jumpDest;
+                renderTokens(false, seatIdx);
+                setTimeout(() => {
+                  renderTokens(false, -1);
+                  resolve();
+                }, 620);
+              }, 160);
+            } else {
+              setTimeout(resolve, 140);
+            }
+          };
+
+          doHop();
+        });
       }
 
       function scheduleAITurnIfNeeded() {
@@ -1576,9 +2141,50 @@
       }
 
       // =======================================================================
-      // 7. GAME & LOBBY UI RENDERING
+      // 8. UI RENDERING (GAME SELECTORS, LOBBY, ACTIVE GAME)
       // =======================================================================
+      function updateGameSelectionUI() {
+        // Offline selector cards
+        document.querySelectorAll('.game-choice-btn').forEach((btn) => {
+          const isSelected = btn.dataset.selectGame === app.selectedGame;
+          btn.className = `game-choice-btn p-3.5 rounded-xl border text-left transition cursor-pointer ${
+            isSelected
+              ? 'border-blue-500 bg-blue-500/15 ring-1 ring-blue-400/50'
+              : 'border-slate-700/80 bg-slate-900/65 hover:border-slate-600'
+          }`;
+          const pill = btn.querySelector('.game-choice-pill');
+          if (pill) {
+            if (isSelected) {
+              pill.textContent = 'Selected';
+              pill.className = 'game-choice-pill px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-blue-500 text-white';
+            } else {
+              pill.textContent = btn.dataset.selectGame === 'snl' ? 'Hard Mode' : 'Classic';
+              pill.className = 'game-choice-pill px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-800 text-slate-400';
+            }
+          }
+        });
+
+        // Online lobby switcher
+        const descEl = $('lobby-selected-game-desc');
+        if (descEl) {
+          descEl.textContent = app.selectedGame === 'snl'
+            ? '🐍 Hard Snakes & Ladders (12 Brutal Snakes • Exact-100 Bounce-Back)'
+            : '🎲 Classic 15×15 Ludo (4 Tokens • Captures • Safe Stars)';
+        }
+
+        document.querySelectorAll('.lobby-game-btn').forEach((btn) => {
+          const isSelected = btn.dataset.lobbyGame === app.selectedGame;
+          btn.disabled = app.mode === 'online' && !app.isHost;
+          btn.className = `lobby-game-btn px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+            isSelected
+              ? 'bg-blue-600 text-white border-blue-400 shadow'
+              : 'bg-slate-800/80 text-slate-300 border-slate-700 hover:bg-slate-700'
+          } ${btn.disabled ? 'opacity-65 cursor-not-allowed' : 'cursor-pointer'}`;
+        });
+      }
+
       function renderOfflineSetup() {
+        updateGameSelectionUI();
         const grid = $('offline-seats-grid');
         if (!grid) return;
         grid.innerHTML = '';
@@ -1633,6 +2239,7 @@
       }
 
       function renderLobbySeats() {
+        updateGameSelectionUI();
         const grid = $('lobby-seats-grid');
         if (!grid) return;
         grid.innerHTML = '';
@@ -1676,7 +2283,6 @@
           grid.appendChild(card);
         }
 
-        // Bind seat actions
         grid.querySelectorAll('[data-add-bot]').forEach((btn) => {
           btn.addEventListener('click', () => {
             if (!app.isHost) return;
@@ -1704,11 +2310,8 @@
         grid.querySelectorAll('[data-claim-seat]').forEach((btn) => {
           btn.addEventListener('click', () => {
             const targetIdx = Number(btn.dataset.claimSeat);
-            if (app.isHost) {
-              switchPlayerSeat(app.mySeat, targetIdx);
-            } else {
-              sendToHost({ type: 'SWITCH_SEAT', targetIdx });
-            }
+            if (app.isHost) switchPlayerSeat(app.mySeat, targetIdx);
+            else sendToHost({ type: 'SWITCH_SEAT', targetIdx });
           });
         });
 
@@ -1736,8 +2339,8 @@
         if (!app.game) return;
         const currPlayer = app.game.players[app.game.turn];
         const currColor = COLORS[app.game.turn];
+        const isSnl = app.game.gameType === 'snl';
 
-        // Update 4 Player Cards & Yard Glow
         for (let i = 0; i < 4; i++) {
           const card = $(`player-card-${i}`);
           const yard = $(`yard-${i}`);
@@ -1746,7 +2349,7 @@
           const isTurn = app.game.turn === i && app.game.phase !== 'OVER';
           const isSpeaking = p && p.peerId && app.media.speakingMap.get(p.peerId);
 
-          if (yard) yard.classList.toggle('yard-active-glow', isTurn);
+          if (yard) yard.classList.toggle('yard-active-glow', !isSnl && isTurn);
           if (!card) continue;
 
           if (!p || !p.active) {
@@ -1755,9 +2358,13 @@
             continue;
           }
 
-          const homeCount = p.tokens.filter((t) => t === 56).length;
           const rankIdx = app.game.rankings.indexOf(i);
           const isMe = app.mode === 'online' && i === app.mySeat;
+          const progressText = rankIdx !== -1
+            ? `🏆 #${rankIdx + 1} Finished`
+            : isSnl
+              ? `${p.type === 'bot' ? '🤖 Bot' : '👤 Player'} • Sq ${p.pos}/100`
+              : `${p.type === 'bot' ? '🤖 Bot' : '👤 Player'} • ${p.tokens.filter((t) => t === 56).length}/4 Home`;
 
           card.className = `glass-light rounded-xl p-2.5 flex items-center justify-between gap-2 transition-all ${isTurn ? `ring-2 ${c.borderClass} bg-slate-800/90` : ''} ${isSpeaking ? 'speaking-ring-card' : ''}`;
           card.innerHTML = `
@@ -1767,23 +2374,19 @@
                 <div class="text-xs font-bold text-white truncate">
                   ${escapeHtml(p.name)} ${isMe ? '<span class="text-blue-300">(You)</span>' : ''}
                 </div>
-                <div class="text-[10px] text-slate-400">
-                  ${rankIdx !== -1 ? `🏆 #${rankIdx + 1} Finished` : `${p.type === 'bot' ? '🤖 Bot' : '👤 Player'} • ${homeCount}/4 Home`}
-                </div>
+                <div class="text-[10px] text-slate-400">${progressText}</div>
               </div>
             </div>
             ${isTurn ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0">Turn</span>` : ''}
           `;
         }
 
-        // Turn Banner
         const banner = $('turn-banner');
         if (banner) {
           banner.textContent = app.game.lastMessage || `${currPlayer.name}'s Turn`;
           banner.style.borderColor = currColor.hex;
         }
 
-        // Dice & Roll Button
         setDiceFace(app.game.dice);
         const canRoll = canLocalPlayerInteract() && app.game.phase === 'ROLL';
         const rollBtn = $('btn-roll-dice');
@@ -1803,11 +2406,10 @@
             statusSub.textContent = 'Click any glowing token to move.';
           } else {
             statusTitle.textContent = `${currPlayer.name}'s Turn`;
-            statusSub.textContent = app.game.phase === 'ROLL' ? 'Waiting for dice roll...' : 'Choosing a token...';
+            statusSub.textContent = app.game.phase === 'ROLL' ? 'Waiting for dice roll...' : 'Moving token...';
           }
         }
 
-        // Rankings Strip
         const strip = $('rankings-strip');
         if (strip) {
           if (app.game.rankings.length > 0) {
@@ -1842,11 +2444,13 @@
           `;
         }).join('');
 
-        $('victory-subtitle').textContent = `${app.game.players[app.game.rankings[0]].name} claimed the Ludo Arena crown!`;
+        const gameLabel = app.game.gameType === 'snl' ? 'Hard Snakes & Ladders' : 'Classic Ludo';
+        $('victory-subtitle').textContent = `${app.game.players[app.game.rankings[0]].name} won ${gameLabel}!`;
+
         const playAgainBtn = $('btn-play-again');
-        if (playAgainBtn) {
-          playAgainBtn.classList.toggle('hidden', app.mode === 'online' && !app.isHost);
-        }
+        const lobbyBtn = $('btn-victory-lobby');
+        if (playAgainBtn) playAgainBtn.classList.toggle('hidden', app.mode === 'online' && !app.isHost);
+        if (lobbyBtn) lobbyBtn.classList.toggle('hidden', !(app.mode === 'online' && app.isHost));
         $('modal-victory').classList.remove('hidden');
       }
 
@@ -1889,7 +2493,7 @@
       }
 
       // =======================================================================
-      // 8. VIEW NAVIGATION
+      // 9. VIEW NAVIGATION
       // =======================================================================
       function showHomeCards() {
         app.view = 'home';
@@ -1938,6 +2542,14 @@
         $('modal-victory').classList.add('hidden');
 
         const isOnline = app.mode === 'online';
+        const isSnl = app.game && app.game.gameType === 'snl';
+
+        $('game-title-badge').textContent = isSnl ? '🐍 Hard Snakes & Ladders' : '🎲 Classic Ludo';
+        $('snl-hard-rules-strip').classList.toggle('hidden', !isSnl);
+        $('ludo-board-grid').classList.toggle('hidden', isSnl);
+        $('snl-board-container').classList.toggle('hidden', !isSnl);
+        $('btn-host-back-lobby').classList.toggle('hidden', !(isOnline && app.isHost));
+
         $('game-room-badge').classList.toggle('hidden', !isOnline);
         $('game-room-badge').classList.toggle('flex', isOnline);
         $('game-room-code-text').textContent = app.roomCode;
@@ -1956,9 +2568,16 @@
           $('compact-video-mount').classList.add('hidden');
         }
 
+        // Clear token layer cleanly when switching boards
+        $('token-layer').innerHTML = '';
+        if (isSnl) buildSnlBoard();
+        else buildLudoBoard();
+
         $('chat-messages').innerHTML = '';
-        addChatLog('🎲 Match started! Good luck everyone.');
-        buildLudoBoard();
+        addChatLog(isSnl
+          ? '🐍 Hard Snakes & Ladders started! Exact 100 required — watch out for the 99→12 Boss Snake!'
+          : '🎲 Classic Ludo started! Good luck everyone.');
+
         updateGameUI();
         renderTokens(true);
         scheduleAITurnIfNeeded();
@@ -1973,7 +2592,7 @@
         cleanupNetwork();
         app.mode = 'offline';
         app.isHost = true;
-        app.game = createGameState(app.offlineSeats);
+        app.game = createGameState(app.selectedGame, app.offlineSeats);
         enterGameScreen();
       }
 
@@ -1988,13 +2607,23 @@
           active: true, name: s.name, type: s.type, peerId: s.peerId
         } : { active: false, name: COLORS[idx].name, type: 'bot', peerId: null });
 
-        app.game = createGameState(cfg);
+        app.game = createGameState(app.selectedGame, cfg);
         broadcastToGuests({ type: 'START_GAME', game: app.game });
         enterGameScreen();
       }
 
+      function returnRoomToLobby() {
+        if (app.mode !== 'online' || !app.isHost) return;
+        clearTimeout(app.aiTimer);
+        app.isAnimating = false;
+        app.game = null;
+        broadcastToGuests({ type: 'RETURN_TO_LOBBY', selectedGame: app.selectedGame, roomSeats: app.roomSeats });
+        openOnlineLobbyUI();
+        showToast('Returned to lobby — switch games or start again!', 'info');
+      }
+
       // =======================================================================
-      // 9. PEERJS MULTIPLAYER + CONNECTION RELIABILITY (AUTO-RECONNECT & RETRY)
+      // 10. PEERJS MULTIPLAYER + CONNECTION RELIABILITY (AUTO-RECONNECT & RETRY)
       // =======================================================================
       function generateRoomCode() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -2328,7 +2957,7 @@
           }
         });
 
-        app.peer.on('error', (err) => {
+        app.peer.on('error', () => {
           if (app.net.isIntentionalClose) return;
           if (app.view === 'lobby' || app.view === 'game') {
             updateConnectionUI('reconnecting');
@@ -2399,7 +3028,7 @@
       }
 
       function broadcastLobbySync() {
-        broadcastToGuests({ type: 'LOBBY_SYNC', roomSeats: app.roomSeats });
+        broadcastToGuests({ type: 'LOBBY_SYNC', roomSeats: app.roomSeats, selectedGame: app.selectedGame });
       }
 
       function handleHostReceivedData(conn, data) {
@@ -2423,7 +3052,14 @@
               app.game.players[seatIdx].name = cleanName;
               app.game.players[seatIdx].peerId = conn.peer;
             }
-            conn.send({ type: 'REJOIN_ACCEPTED', seatIdx, roomCode: app.roomCode, roomSeats: app.roomSeats, game: app.game });
+            conn.send({
+              type: 'REJOIN_ACCEPTED',
+              seatIdx,
+              roomCode: app.roomCode,
+              selectedGame: app.selectedGame,
+              roomSeats: app.roomSeats,
+              game: app.game
+            });
             broadcastLobbySync();
             if (app.game) {
               broadcastToGuests({ type: 'STATE_SYNC', game: app.game });
@@ -2452,7 +3088,7 @@
           const cleanName = String(data.name || 'Player').slice(0, 16);
           app.guestConns.set(conn.peer, conn);
           app.roomSeats[openSeat] = { name: cleanName, type: 'human', peerId: conn.peer, inCall: false, muted: false, camOn: false };
-          conn.send({ type: 'JOIN_ACCEPTED', seatIdx: openSeat, roomSeats: app.roomSeats });
+          conn.send({ type: 'JOIN_ACCEPTED', seatIdx: openSeat, roomSeats: app.roomSeats, selectedGame: app.selectedGame });
           renderLobbySeats();
           broadcastLobbySync();
           showToast(`${cleanName} joined the room!`, 'success');
@@ -2465,7 +3101,7 @@
           if (app.game && app.game.turn === data.seat) executeRoll(data.seat);
         }
         else if (data.type === 'ACTION_MOVE') {
-          if (app.game && app.game.turn === data.seat) executeMove(data.seat, data.tokenIdx);
+          if (app.game && app.game.turn === data.seat && app.game.gameType === 'ludo') executeLudoMove(data.seat, data.tokenIdx);
         }
         else if (data.type === 'CHAT') {
           const seatIdx = app.roomSeats.findIndex((s) => s && s.peerId === conn.peer);
@@ -2530,6 +3166,7 @@
           setJoinStatusUI(false);
           app.mySeat = data.seatIdx;
           app.roomSeats = data.roomSeats;
+          if (data.selectedGame) app.selectedGame = data.selectedGame;
           openOnlineLobbyUI();
           updateConnectionUI('live');
           showToast(`Joined room ${app.roomCode} as ${COLORS[app.mySeat].name}!`, 'success');
@@ -2538,6 +3175,7 @@
           setJoinStatusUI(false);
           app.mySeat = data.seatIdx;
           app.roomSeats = data.roomSeats;
+          if (data.selectedGame) app.selectedGame = data.selectedGame;
           updateConnectionUI('live');
           if (data.game) {
             app.game = data.game;
@@ -2556,8 +3194,8 @@
         }
         else if (data.type === 'LOBBY_SYNC') {
           app.roomSeats = data.roomSeats;
+          if (data.selectedGame) app.selectedGame = data.selectedGame;
           renderLobbySeats();
-          // Connect media calls to any new peers already in call
           if (app.media.inCall) {
             app.roomSeats.forEach((s) => {
               if (s && s.inCall && s.peerId && s.peerId !== app.myPeerId) {
@@ -2565,7 +3203,6 @@
               }
             });
           }
-          // Remove stale remote video tiles for peers who left call
           Array.from(app.media.remoteStreams.keys()).forEach((pid) => {
             const seat = app.roomSeats.find((s) => s && s.peerId === pid);
             if (!seat || !seat.inCall) removeRemotePeerMedia(pid);
@@ -2574,14 +3211,26 @@
         }
         else if (data.type === 'START_GAME') {
           app.game = data.game;
+          app.selectedGame = data.game.gameType || 'ludo';
           enterGameScreen();
+        }
+        else if (data.type === 'RETURN_TO_LOBBY') {
+          app.game = null;
+          app.isAnimating = false;
+          if (data.selectedGame) app.selectedGame = data.selectedGame;
+          if (data.roomSeats) app.roomSeats = data.roomSeats;
+          openOnlineLobbyUI();
+          showToast('Host returned the room to the lobby.', 'info');
         }
         else if (data.type === 'DICE_ROLL_ANIM') {
           SFX.roll();
           animateDiceVisual(data.diceVal);
         }
-        else if (data.type === 'TOKEN_MOVE_ANIM') {
-          animateTokenSteps(data.seat, data.tokenIdx, data.startStep, data.targetStep);
+        else if (data.type === 'LUDO_MOVE_ANIM') {
+          animateLudoTokenSteps(data.seat, data.tokenIdx, data.startStep, data.targetStep);
+        }
+        else if (data.type === 'SNL_MOVE_ANIM') {
+          animateSnlMove(data.seat, data.hopPath, data.jumpType, data.jumpDest);
         }
         else if (data.type === 'STATE_SYNC') {
           app.game = data.game;
@@ -2623,7 +3272,7 @@
       }
 
       // =======================================================================
-      // 10. MEETING-STYLE WEBRTC VIDEO + VOICE CALL ENGINE
+      // 11. MEETING-STYLE WEBRTC VIDEO + VOICE CALL ENGINE
       // =======================================================================
       function moveSharedVideoGrid(target) {
         const grid = $('shared-video-grid');
@@ -2633,15 +3282,11 @@
         const dockedMount = $('docked-video-mount');
         const compactMount = $('compact-video-mount');
 
-        if (target === 'lobby' && lobbyMount) {
-          lobbyMount.appendChild(grid);
-        } else if (target === 'dock' && dockedMount) {
-          dockedMount.appendChild(grid);
-        } else if (target === 'compact' && compactMount) {
-          compactMount.appendChild(grid);
-        } else if (storage) {
-          storage.appendChild(grid);
-        }
+        if (target === 'lobby' && lobbyMount) lobbyMount.appendChild(grid);
+        else if (target === 'dock' && dockedMount) dockedMount.appendChild(grid);
+        else if (target === 'compact' && compactMount) compactMount.appendChild(grid);
+        else if (storage) storage.appendChild(grid);
+
         renderEmptyVideoPlaceholderIfNeeded();
       }
 
@@ -2714,7 +3359,6 @@
           });
           hasVideo = stream.getVideoTracks().length > 0;
         } catch (camErr) {
-          // Graceful fallback to audio-only
           try {
             stream = await navigator.mediaDevices.getUserMedia({
               video: false,
@@ -2738,7 +3382,6 @@
         broadcastMyMediaState();
         updateMediaControlsUI();
 
-        // Call all peers currently in call
         app.roomSeats.forEach((s) => {
           if (s && s.inCall && s.peerId && s.peerId !== app.myPeerId) {
             ensureCallToPeer(s.peerId);
@@ -2839,7 +3482,6 @@
 
       function handleIncomingMediaCall(call) {
         if (!app.media.inCall || !app.media.localStream) {
-          // Answer receive-only or decline if not in call
           try { call.close(); } catch (e) {}
           return;
         }
@@ -2882,7 +3524,6 @@
         const grid = $('shared-video-grid');
         if (!grid || !peerId) return;
 
-        // Remove empty placeholder
         const ph = grid.querySelector('.video-empty-placeholder');
         if (ph) ph.remove();
 
@@ -3003,19 +3644,16 @@
         });
 
         document.querySelectorAll('.media-mic-btn').forEach((btn) => {
-          btn.classList.toggle('hidden', !inCall);
           btn.textContent = app.media.muted ? '🔇 Muted' : '🎤 Mic On';
           btn.className = `media-mic-btn ${inCall ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${app.media.muted ? 'bg-red-500/25 text-red-200 border border-red-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600'}`;
         });
 
         document.querySelectorAll('.media-cam-btn').forEach((btn) => {
-          btn.classList.toggle('hidden', !inCall);
           btn.textContent = app.media.camOn ? '📹 Cam On' : '🚫 Cam Off';
           btn.className = `media-cam-btn ${inCall ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${!app.media.camOn ? 'bg-red-500/25 text-red-200 border border-red-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600'}`;
         });
 
         document.querySelectorAll('.media-deafen-btn').forEach((btn) => {
-          btn.classList.toggle('hidden', !inCall);
           btn.textContent = app.media.deafened ? '🔕 Deafened' : '🔊 Audio On';
           btn.className = `media-deafen-btn ${inCall ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${app.media.deafened ? 'bg-amber-500/25 text-amber-200 border border-amber-500/40' : 'bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600'}`;
         });
@@ -3023,12 +3661,11 @@
         const lobbyStatus = $('lobby-call-status');
         if (lobbyStatus) {
           lobbyStatus.textContent = inCall
-            ? 'Live in meeting — your call stays active when the game starts!'
+            ? 'Live in meeting — call stays active across Ludo & Snakes & Ladders!'
             : 'Preview your camera & mic before starting';
         }
       }
 
-      // Live Voice Activity Detection (AnalyserNode)
       function startVoiceActivityDetector(peerId, stream) {
         if (!stream || stream.getAudioTracks().length === 0) return;
         try {
@@ -3045,7 +3682,6 @@
           analyser.fftSize = 256;
           source.connect(analyser);
           app.media.analysers.set(peerId, { analyser, data: new Uint8Array(analyser.frequencyBinCount), source });
-
           if (!app.media.vadRaf) runVadLoop();
         } catch (e) {}
       }
@@ -3080,11 +3716,11 @@
       }
 
       // =======================================================================
-      // 11. PLAYER NAME PERSISTENCE & INITIALIZATION
+      // 12. INITIALIZATION & EVENT BINDING
       // =======================================================================
       function loadPlayerName() {
         try {
-          const saved = localStorage.getItem('ludo_arena_name');
+          const saved = localStorage.getItem('board_arena_name');
           app.myName = (saved && saved.trim()) ? saved.trim().slice(0, 16) : `Player${Math.floor(10 + Math.random() * 89)}`;
         } catch (e) {
           app.myName = `Player${Math.floor(10 + Math.random() * 89)}`;
@@ -3097,15 +3733,17 @@
         const inp = $('player-name-input');
         const val = inp ? inp.value.trim().slice(0, 16) : '';
         if (val) app.myName = val;
-        try { localStorage.setItem('ludo_arena_name', app.myName); } catch (e) {}
+        try { localStorage.setItem('board_arena_name', app.myName); } catch (e) {}
       }
 
       function initApp() {
         loadPlayerName();
         buildLudoBoard();
+        buildSnlBoard();
         setDiceFace(1);
+        updateGameSelectionUI();
 
-        // Home screen buttons
+        // Home screen
         on('player-name-input', 'change', savePlayerName);
         on('btn-create-room', 'click', createOnlineRoom);
         on('btn-join-room', 'click', () => joinOnlineRoom($('join-code-input')?.value));
@@ -3114,12 +3752,27 @@
           if (e.key === 'Enter') joinOnlineRoom(e.target.value);
         });
 
-        // Offline setup buttons
+        // Offline setup & game selector
         on('btn-open-offline', 'click', showOfflineSetup);
         on('btn-back-from-offline', 'click', showHomeCards);
         on('btn-start-offline', 'click', startOfflineMatch);
 
-        // Lobby buttons
+        onAll('[data-select-game]', 'click', (_, btn) => {
+          app.selectedGame = btn.dataset.selectGame;
+          updateGameSelectionUI();
+        });
+
+        // Online lobby game switcher (Host only)
+        onAll('[data-lobby-game]', 'click', (_, btn) => {
+          if (app.mode === 'online' && !app.isHost) return;
+          app.selectedGame = btn.dataset.lobbyGame;
+          updateGameSelectionUI();
+          if (app.mode === 'online' && app.isHost) {
+            broadcastLobbySync();
+          }
+        });
+
+        // Lobby controls
         on('btn-copy-code', 'click', () => copyToClipboard(app.roomCode, `Room code ${app.roomCode} copied!`));
         on('btn-copy-link', 'click', () => {
           const url = `${window.location.origin}${window.location.pathname}?room=${app.roomCode}`;
@@ -3135,6 +3788,12 @@
         on('btn-game-copy-code', 'click', () => copyToClipboard(app.roomCode, `Room code ${app.roomCode} copied!`));
         on('btn-roll-dice', 'click', handleRollClick);
         on('dice-box', 'click', handleRollClick);
+
+        on('btn-host-back-lobby', 'click', () => {
+          openConfirmModal('Return Room to Lobby?', 'End the current match and return everyone to the lobby to switch games (your video/voice call will stay connected)?', () => {
+            returnRoomToLobby();
+          });
+        });
 
         on('btn-toggle-sfx', 'click', () => {
           app.sfxEnabled = !app.sfxEnabled;
@@ -3154,11 +3813,12 @@
         // Victory & Confirm modals
         on('btn-play-again', 'click', () => {
           $('modal-victory').classList.add('hidden');
-          if (app.mode === 'offline') {
-            startOfflineMatch();
-          } else if (app.isHost) {
-            startOnlineMatch();
-          }
+          if (app.mode === 'offline') startOfflineMatch();
+          else if (app.isHost) startOnlineMatch();
+        });
+        on('btn-victory-lobby', 'click', () => {
+          $('modal-victory').classList.add('hidden');
+          returnRoomToLobby();
         });
         on('btn-victory-home', 'click', () => {
           cleanupNetwork();
@@ -3172,7 +3832,7 @@
           if (cb) cb();
         });
 
-        // Chat & Emoji reactions
+        // Chat & Quick Emojis
         on('chat-form', 'submit', (e) => {
           e.preventDefault();
           const inp = $('chat-input');
@@ -3202,21 +3862,17 @@
           }
         });
 
-        // Meeting Media Controls (shared across Lobby & Game)
+        // Meeting Media Controls
         onAll('[data-media-action="toggle-join"]', 'click', toggleJoinMediaCall);
         onAll('[data-media-action="toggle-mic"]', 'click', toggleMic);
         onAll('[data-media-action="toggle-cam"]', 'click', toggleCam);
         onAll('[data-media-action="toggle-deafen"]', 'click', toggleDeafen);
 
-        // Layout switcher
-        onAll('.layout-btn', 'click', (_, btn) => {
-          applyMeetingLayout(btn.dataset.layout);
-        });
-
-        // Manual reconnect buttons
+        // Layout switcher & Reconnect
+        onAll('.layout-btn', 'click', (_, btn) => applyMeetingLayout(btn.dataset.layout));
         onAll('[data-conn-action="reconnect"]', 'click', () => triggerManualReconnect(false));
 
-        // Keyboard shortcut: Spacebar to roll dice
+        // Spacebar roll shortcut
         document.addEventListener('keydown', (e) => {
           if (e.code === 'Space' && app.view === 'game') {
             const tag = (document.activeElement && document.activeElement.tagName) || '';
@@ -3253,7 +3909,7 @@
           }
         });
 
-        // Pre-fill room code from ?room=CODE invite URL
+        // Auto-fill ?room=CODE invite URL
         try {
           const params = new URLSearchParams(window.location.search);
           const inviteCode = params.get('room');
