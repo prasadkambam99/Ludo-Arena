@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Board Arena — Ludo & Hard Snakes & Ladders</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'"></script>
+  <script src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js" onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/mqtt@5.16.1/dist/mqtt.min.js'"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet" />
@@ -990,8 +990,6 @@
       ];
 
       const ALLOWED_EMOJIS = ['🎲', '🐍', '🪜', '😂', '😱', '👑'];
-      const ROOM_SESSION_MAX_AGE_MS = 6 * 60 * 60 * 1000;
-      const GUEST_SILENCE_TIMEOUT_MS = 25000;
 
       // Original 10x10 (100-Box) Hard Snakes & Ladders — Single Curated Hard Mode
       const SNL_MAX = 100;
@@ -1051,80 +1049,80 @@
         6: [0, 2, 3, 5, 6, 8]
       };
 
-      const PEER_PREFIX = 'boardarena-';
-      // Optional TURN configuration for GitHub Pages deployments.
-      // Define window.BOARD_ARENA_TURN_SERVERS before this app script loads.
-      // Example: [{ urls: 'turn:turn.example.com:3478', username: 'SHORT_LIVED_USER', credential: 'SHORT_LIVED_PASSWORD' }]
-      // Never commit a permanent TURN secret to a public GitHub repository.
+      // ---------------------------------------------------------------------
+      // ONLINE CONNECTION SETTINGS
+      // Game moves, chat and video-call setup travel through public MQTT relays
+      // over secure WebSockets (wss://). That is ordinary HTTPS-style traffic, so
+      // it works on mobile data, office Wi-Fi and behind any router, and it needs
+      // no server of your own (perfect for GitHub Pages). The app connects to
+      // ALL brokers below at once; as long as one works for both players, the
+      // game works. Every message is encrypted with a key made from the room code.
+      // You can override the list by defining window.BOARD_ARENA_BROKERS first.
+      // ---------------------------------------------------------------------
+      const RELAY_BROKERS = (Array.isArray(window.BOARD_ARENA_BROKERS) && window.BOARD_ARENA_BROKERS.length)
+        ? window.BOARD_ARENA_BROKERS
+        : [
+            'wss://broker.emqx.io:8084/mqtt',
+            'wss://broker.hivemq.com:8884/mqtt',
+            'wss://test.mosquitto.org:8081/mqtt'
+          ];
+
+      // Video/voice is still peer-to-peer (WebRTC) to keep it fast and free.
+      // STUN works on most home networks. For strict mobile networks, add a free
+      // TURN relay: sign up at https://www.metered.ca/tools/openrelay/ (20 GB/month free),
+      // create an API key, and paste the "credentials URL" below. Example:
+      // 'https://YOURAPP.metered.live/api/v1/turn/credentials?apiKey=YOUR_KEY'
+      // (That key can only fetch short-lived TURN logins, so it is OK in a public page.)
+      const METERED_TURN_CREDENTIALS_URL = window.BOARD_ARENA_TURN_URL || '';
       const DEFAULT_ICE_SERVERS = [
-        { urls: 'stun:stun.l.google.com:19302' },
-        { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' },
-        { urls: 'stun:stun3.l.google.com:19302' },
-        { urls: 'stun:stun4.l.google.com:19302' },
+        { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
         { urls: 'stun:stun.cloudflare.com:3478' }
       ];
       const CUSTOM_TURN_SERVERS = Array.isArray(window.BOARD_ARENA_TURN_SERVERS)
         ? window.BOARD_ARENA_TURN_SERVERS.filter((server) => server && server.urls)
         : [];
-      const PEER_CONFIG = {
-        debug: 1,
-        config: {
-          iceServers: [...DEFAULT_ICE_SERVERS, ...CUSTOM_TURN_SERVERS],
-          iceCandidatePoolSize: 10
-        }
-      };
 
-      // Per-TAB session id (sessionStorage survives a refresh but is not shared
-      // between tabs). Using localStorage here made a second tab in the same
-      // browser look like the same player, so host + guest testing in one
-      // browser was rejected with "This browser already has a seat".
+      // Per-TAB id (sessionStorage survives a refresh but is not shared between
+      // tabs), so two tabs in one browser are two different players and a
+      // refreshed tab is recognised as the same player.
       function getClientSessionId() {
-        const key = 'board_arena_session_id_v2';
+        const key = 'board_arena_session_id_v3';
         try {
           let value = sessionStorage.getItem(key);
           if (!value) {
-            value = (window.crypto && typeof window.crypto.randomUUID === 'function')
-              ? window.crypto.randomUUID()
-              : `ba-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+            value = randomId(20);
             sessionStorage.setItem(key, value);
           }
           return value;
         } catch (e) {
-          return `ba-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+          return randomId(20);
         }
       }
 
-      function createSecureToken() {
+      function randomId(len = 16) {
+        const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+        let out = '';
         try {
-          const bytes = new Uint8Array(32);
+          const bytes = new Uint8Array(len);
           window.crypto.getRandomValues(bytes);
-          return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+          bytes.forEach((b) => { out += chars[b % chars.length]; });
         } catch (e) {
-          return `ba-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+          for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
         }
-      }
-      function roomSessionStorageKey(code) { return `board_arena_room_session_v1_${String(code || '').toUpperCase()}`; }
-      function persistGuestRoomSession(code, seatIdx, token) {
-        if (!code || !token) return;
-        try { localStorage.setItem(roomSessionStorageKey(code), JSON.stringify({ code, seatIdx, token, sessionId: app.mySessionId, savedAt: Date.now() })); } catch (e) {}
-        app.net.rejoinToken = token;
-      }
-      function loadGuestRoomSession(code) {
-        try {
-          const record = JSON.parse(localStorage.getItem(roomSessionStorageKey(code)) || 'null');
-          const fresh = record && (Date.now() - (record.savedAt || 0)) < ROOM_SESSION_MAX_AGE_MS;
-          return fresh && record.code === code && record.sessionId === app.mySessionId && record.token ? record : null;
-        } catch (e) { return null; }
-      }
-      function clearGuestRoomSession(code) {
-        try { if (code) localStorage.removeItem(roomSessionStorageKey(code)); } catch (e) {}
-        app.net.rejoinToken = null;
+        return out;
       }
 
-      const MAX_JOIN_ATTEMPTS = 6;
-      const JOIN_RETRY_DELAY_MS = 2500;
-      const JOIN_ATTEMPT_TIMEOUT_MS = 12000;
+      const GUEST_ROOM_KEY = 'board_arena_guest_room_v3';
+      const HOST_ROOM_KEY = 'board_arena_host_room_v3';
+      const ROOM_RESTORE_MAX_AGE_MS = 3 * 60 * 60 * 1000;
+
+      const JOIN_SEND_INTERVAL_MS = 2000;
+      const JOIN_MAX_SENDS = 9;              // ~18 s of trying before "room not found"
+      const RELAY_READY_TIMEOUT_MS = 12000;
+      const HEARTBEAT_MS = 4000;
+      const GUEST_DROP_MS = 20000;           // host: guest silent this long = disconnected
+      const HOST_SLOW_MS = 14000;            // guest: host silent this long = "not responding"
+      const HOST_GONE_MS = 60000;            // guest: host silent this long = room lost
 
       // =======================================================================
       // 2. APPLICATION STATE
@@ -1135,8 +1133,8 @@
         selectedGame: 'ludo', // 'ludo' | 'snl'
         isHost: false,
         roomCode: '',
-        myPeerId: null,
         mySessionId: getClientSessionId(),
+        myPeerId: null,
         mySeat: 0,
         myName: 'Player',
         sfxEnabled: true,
@@ -1155,44 +1153,36 @@
         aiTimer: null,
         confirmCallback: null,
 
-        peer: null,
-        hostConn: null,
-        guestConns: new Map(),
-
         net: {
           status: 'idle',
-          roomReady: false,
-          reconnectAttempts: 0,
-          reconnectTimer: null,
-          joinAttempt: 0,
-          joinRetryTimer: null,
-          joinTimeout: null,
-          roomRegisterTimer: null,
-          lastJoinCode: '',
+          hostId: null,           // client id of the room host (guests)
+          guests: new Map(),      // host: peerId -> { lastSeen }
           heartbeatTimer: null,
-          lastHostActivity: 0,
-          isIntentionalClose: false,
-          seatReservationTimers: new Map(),
-          rejoinToken: null,
-          restoredSession: false,
+          joinTimer: null,
+          joinSends: 0,
           joinInFlight: false,
-          triedFreshJoin: false
+          lastHostActivity: 0,
+          lobbyRev: 0,
+          seatReservationTimers: new Map(),
+          persistTimer: null
         },
 
         media: {
           inCall: false,
+          joining: false,
           localStream: null,
           muted: false,
           camOn: false,
           deafened: false,
           layout: 'dock',
           spotlightPeerId: null,
-          calls: new Map(),
+          pcs: new Map(),          // peerId -> { pc, remoteStream, pendingIce, watchdog, polite }
           remoteStreams: new Map(),
           analysers: new Map(),
           speakingMap: new Map(),
           audioCtx: null,
-          vadRaf: null
+          vadRaf: null,
+          iceServers: null
         }
       };
 
@@ -1774,6 +1764,8 @@
         const firstIdx = firstActive >= 0 ? firstActive : 0;
 
         return {
+          gid: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`, // match id
+          rev: 0,                                                                    // sync revision
           gameType,
           players,
           turn: firstIdx,
@@ -1956,15 +1948,29 @@
           return;
         }
 
-        // NEVER auto-move for human players — even when only 1 token is valid!
+        // Auto-move when there is no real choice: only one token can move, or every
+        // movable token is on the same spot (e.g. all in the yard after a 6), so
+        // picking any of them gives the same result. Real choices stay manual.
+        const distinctSpots = new Set(valid.map((t) => player.tokens[t]));
+        const onlyOneChoice = distinctSpots.size === 1;
+
         app.game.phase = 'MOVE';
-        app.game.lastMessage = valid.length === 1
-          ? `${player.name} rolled ${diceVal}! Click your glowing token to move.`
+        app.game.lastMessage = onlyOneChoice
+          ? `${player.name} rolled ${diceVal}! Moving the only possible token...`
           : `${player.name} rolled ${diceVal}! Select a glowing token to move.`;
         syncAndRefresh();
 
-        // Only AI bots move automatically
-        if (player.type === 'bot') scheduleAITurnIfNeeded();
+        if (player.type === 'bot') {
+          scheduleAITurnIfNeeded();
+        } else if (onlyOneChoice) {
+          const g = app.game;
+          clearTimeout(app.aiTimer);
+          app.aiTimer = setTimeout(() => {
+            if (app.game === g && g.phase === 'MOVE' && g.turn === seatIdx && g.validMoves.includes(valid[0])) {
+              executeLudoMove(seatIdx, valid[0]);
+            }
+          }, 450);
+        }
       }
 
       function animateLudoTokenSteps(seatIdx, tokenIdx, startStep, targetStep) {
@@ -2270,8 +2276,10 @@
       function syncAndRefresh() {
         updateGameUI();
         renderTokens(false);
-        if (app.mode === 'online' && app.isHost) {
+        if (app.mode === 'online' && app.isHost && app.game) {
+          app.game.rev = (app.game.rev || 0) + 1; // lets guests drop late/duplicate copies
           broadcastToGuests({ type: 'STATE_SYNC', game: app.game });
+          scheduleHostPersist();
         }
       }
 
@@ -2459,10 +2467,7 @@
         app.roomSeats[toIdx] = mover;
         app.roomSeats[fromIdx] = null;
         if (mover.peerId === app.myPeerId) app.mySeat = toIdx;
-        else {
-          const conn = app.guestConns.get(mover.peerId);
-          if (conn && conn.open) conn.send({ type: 'SEAT_ASSIGNED', seatIdx: toIdx });
-        }
+        // Guests read their new seat from the LOBBY_SYNC below.
         renderLobbySeats();
         broadcastLobbySync();
         refreshVideoTilesMeta();
@@ -2729,8 +2734,10 @@
           return;
         }
         cleanupNetwork();
+        try { sessionStorage.removeItem(GUEST_ROOM_KEY); sessionStorage.removeItem(HOST_ROOM_KEY); } catch (e) {}
         app.mode = 'offline';
         app.isHost = true;
+        app.roomSeats = [null, null, null, null];
         app.game = createGameState(app.selectedGame, app.offlineSeats);
         enterGameScreen();
       }
@@ -2746,10 +2753,13 @@
         // never waits forever on an empty seat); the guest takes it back on REJOIN.
         app.roomSeats.forEach((s) => {
           if (s && s.disconnected && s.type === 'human') {
+            s.humanName = s.name;
             s.type = 'bot';
             s.name = `${s.name} (Bot)`;
             s.disconnected = false;
-            clearTimeout(app.net.seatReservationTimers.get(s.sessionId));
+            s.droppedToBot = true; // they get the seat back as soon as they reconnect
+            clearTimeout(app.net.seatReservationTimers.get(s.peerId));
+            app.net.seatReservationTimers.delete(s.peerId);
           }
         });
         const cfg = app.roomSeats.map((s, idx) => s ? {
@@ -2758,7 +2768,9 @@
 
         app.game = createGameState(app.selectedGame, cfg);
         broadcastToGuests({ type: 'START_GAME', game: app.game });
+        broadcastLobbySync();
         enterGameScreen();
+        scheduleHostPersist();
       }
 
       function returnRoomToLobby() {
@@ -2766,52 +2778,237 @@
         clearTimeout(app.aiTimer);
         app.isAnimating = false;
         app.game = null;
-        broadcastToGuests({ type: 'RETURN_TO_LOBBY', selectedGame: app.selectedGame, roomSeats: getPublicRoomSeats() });
+        // Players a bot covered for (left or dropped) go back to normal bots / free seats.
+        app.roomSeats = app.roomSeats.map((s) => (s && s.droppedToBot ? { ...s, droppedToBot: false, peerId: null } : s));
+        app.net.lobbyRev += 1;
+        broadcastToGuests({ type: 'RETURN_TO_LOBBY', selectedGame: app.selectedGame, roomSeats: getPublicRoomSeats(), lrev: app.net.lobbyRev });
         openOnlineLobbyUI();
+        scheduleHostPersist();
         showToast('Returned to lobby — switch games or start again!', 'info');
       }
 
       // =======================================================================
-      // 10. PEERJS MULTIPLAYER + CONNECTION RELIABILITY
-      // Host validates peer-to-seat ownership. This is a trusted-host model, not
-      // server-authoritative anti-cheat: the host browser remains the authority.
+      // 10. ONLINE ROOMS — ENCRYPTED MQTT RELAY (no server needed, any network)
+      // -----------------------------------------------------------------------
+      // Every player connects OUT to public MQTT brokers over wss:// and
+      // subscribes to one topic per room. Nobody connects directly to anybody,
+      // so routers, mobile carriers and firewalls cannot block the game the way
+      // they blocked PeerJS. The host is still the referee (it rolls the dice
+      // and validates moves); guests only send requests.
+      // Trust model: anyone who knows the room code can join, same as before.
       // =======================================================================
+      const relay = {
+        gen: 0,
+        clients: [],
+        topic: '',
+        key: null,
+        seq: 0,
+        // New random tag on every page load: after a refresh the counter restarts,
+        // and without this the other side would drop our messages as "already seen".
+        loadTag: randomId(6),
+        seen: new Map(),
+        chain: Promise.resolve(),
+        readyCount: 0
+      };
+
+      function relayLibraryLoaded() {
+        return typeof window.mqtt !== 'undefined' && typeof window.mqtt.connect === 'function';
+      }
+
+      function bytesToHex(buf) {
+        return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+      }
+
+      function simpleHash(str) {
+        // FNV-1a, only used when WebCrypto is unavailable (non-HTTPS pages).
+        let h1 = 0x811c9dc5, h2 = 0x01000193;
+        for (let i = 0; i < str.length; i++) {
+          h1 = Math.imul(h1 ^ str.charCodeAt(i), 16777619) >>> 0;
+          h2 = Math.imul(h2 ^ str.charCodeAt(i), 2246822519) >>> 0;
+        }
+        return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+      }
+
+      async function deriveRoomCrypto(code) {
+        const subtle = window.crypto && window.crypto.subtle;
+        if (!subtle) {
+          return { topic: `boardarena/v3/${simpleHash('room:' + code)}`, key: null };
+        }
+        const enc = new TextEncoder();
+        const digest = await subtle.digest('SHA-256', enc.encode('boardarena-room:' + code));
+        const baseKey = await subtle.importKey('raw', enc.encode('boardarena-key:' + code), 'PBKDF2', false, ['deriveKey']);
+        const key = await subtle.deriveKey(
+          { name: 'PBKDF2', salt: enc.encode('board-arena-v3'), iterations: 50000, hash: 'SHA-256' },
+          baseKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+        );
+        return { topic: `boardarena/v3/${bytesToHex(digest).slice(0, 32)}`, key };
+      }
+
+      async function relayEncode(obj, key = relay.key) {
+        const plain = new TextEncoder().encode(JSON.stringify(obj));
+        if (!key) return plain;
+        const iv = window.crypto.getRandomValues(new Uint8Array(12));
+        const ct = new Uint8Array(await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plain));
+        const out = new Uint8Array(12 + ct.length);
+        out.set(iv, 0);
+        out.set(ct, 12);
+        return out;
+      }
+
+      async function relayDecode(payload) {
+        const bytes = payload instanceof Uint8Array ? payload : new Uint8Array(payload);
+        let plain = bytes;
+        if (relay.key) {
+          if (bytes.length < 29) return null;
+          plain = new Uint8Array(await window.crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: bytes.slice(0, 12) }, relay.key, bytes.slice(12)
+          ));
+        }
+        return JSON.parse(new TextDecoder().decode(plain));
+      }
+
+      function relayRefreshStatus() {
+        relay.readyCount = relay.clients.filter((c) => c && c.connected && c._baSubscribed).length;
+        if (app.mode !== 'online') return;
+        if (relay.readyCount === 0) {
+          if (app.net.status === 'live') updateConnectionUI('reconnecting', 'Relay reconnecting...');
+        } else if (app.net.status === 'reconnecting' && !app.net.hostSlow) {
+          updateConnectionUI('live');
+        }
+      }
+
+      async function relayStart(code) {
+        relayStop();
+        const gen = ++relay.gen;
+        const { topic, key } = await deriveRoomCrypto(code);
+        if (gen !== relay.gen) return false;
+        relay.topic = topic;
+        relay.key = key;
+        relay.seen.clear();
+        relay.chain = Promise.resolve();
+
+        relay.clients = RELAY_BROKERS.map((url) => {
+          let client;
+          try {
+            client = window.mqtt.connect(url, {
+              clientId: `ba_${randomId(12)}`,
+              clean: true,
+              keepalive: 25,
+              reconnectPeriod: 2500,
+              connectTimeout: 9000,
+              protocolVersion: 4,
+              resubscribe: true
+            });
+          } catch (e) {
+            console.warn('[BoardArena] broker failed to start', url, e);
+            return null;
+          }
+          client._baUrl = url;
+          client._baSubscribed = false;
+          client.on('connect', () => {
+            if (gen !== relay.gen) return;
+            client.subscribe(topic, { qos: 1 }, (err) => {
+              client._baSubscribed = !err;
+              relayRefreshStatus();
+            });
+          });
+          client.on('close', () => { client._baSubscribed = false; relayRefreshStatus(); });
+          client.on('offline', () => { client._baSubscribed = false; relayRefreshStatus(); });
+          client.on('error', (err) => { console.warn('[BoardArena] broker error', url, err && err.message); });
+          client.on('message', (t, payload) => {
+            if (gen !== relay.gen || t !== topic) return;
+            // Process strictly in arrival order (decryption is async).
+            relay.chain = relay.chain.then(() => relayHandleRaw(payload, gen)).catch(() => {});
+          });
+          return client;
+        }).filter(Boolean);
+        return true;
+      }
+
+      function relayStop() {
+        relay.gen += 1;
+        relay.clients.forEach((c) => { try { c.end(true); } catch (e) {} });
+        relay.clients = [];
+        relay.readyCount = 0;
+        relay.key = null;
+        relay.topic = '';
+      }
+
+      function relayWaitReady(timeoutMs = RELAY_READY_TIMEOUT_MS) {
+        const gen = relay.gen;
+        return new Promise((resolve) => {
+          const started = Date.now();
+          const check = () => {
+            if (gen !== relay.gen) return resolve(false);
+            relayRefreshStatus();
+            if (relay.readyCount > 0) return resolve(true);
+            if (Date.now() - started > timeoutMs) return resolve(false);
+            setTimeout(check, 150);
+          };
+          check();
+        });
+      }
+
+      async function relaySend(to, data) {
+        if (!relay.topic) return;
+        const gen = relay.gen;
+        relay.seq += 1;
+        const env = { i: `${app.myPeerId}:${relay.loadTag}:${relay.seq}`, f: app.myPeerId, t: to, d: data };
+        let payload;
+        try { payload = await relayEncode(env); } catch (e) { return; }
+        if (gen !== relay.gen) return;
+        // Same message on every connected broker; receivers drop the duplicates.
+        relay.clients.forEach((c) => {
+          if (c.connected && c._baSubscribed) {
+            try { c.publish(relay.topic, payload, { qos: 1 }); } catch (e) {}
+          }
+        });
+      }
+
+      async function relayHandleRaw(payload, gen) {
+        let env;
+        try { env = await relayDecode(payload); } catch (e) { return; } // wrong key / not ours
+        if (gen !== relay.gen || !env || typeof env !== 'object' || !env.i || !env.f || !env.d) return;
+        if (env.f === app.myPeerId) return; // our own echo
+        const now = Date.now();
+        if (relay.seen.has(env.i)) return; // duplicate from another broker
+        relay.seen.set(env.i, now);
+        if (relay.seen.size > 3000) {
+          relay.seen.forEach((ts, id) => { if (now - ts > 120000) relay.seen.delete(id); });
+        }
+        const forMe = env.t === 'all' || env.t === app.myPeerId || (env.t === 'host' && app.isHost);
+        if (!forMe) return;
+        const data = env.d;
+        if (!data || typeof data.type !== 'string') return;
+        try {
+          if (data.type === 'RTC') { handleRtcSignal(env.f, data); return; }
+          if (app.isHost) handleHostReceivedData(env.f, data);
+          else handleGuestReceivedData(env.f, data);
+        } catch (err) {
+          console.error('[BoardArena] message handler failed', data.type, err);
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Connection status UI
+      // -----------------------------------------------------------------------
       function generateRoomCode() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let out = '';
-        for (let i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
+        const bytes = new Uint8Array(5);
+        try { window.crypto.getRandomValues(bytes); } catch (e) { bytes.forEach((_, i) => { bytes[i] = Math.floor(Math.random() * 256); }); }
+        bytes.forEach((b) => { out += chars[b % chars.length]; });
         return out;
       }
 
       function updateConnectionUI(status, customLabel = null) {
         app.net.status = status;
         const styles = {
-          registering: {
-            pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-            dot: 'bg-amber-400 animate-pulse',
-            label: customLabel || 'Registering room...',
-            showReconnect: false
-          },
-          live: {
-            pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-            dot: 'bg-emerald-400',
-            label: customLabel || (app.isHost ? 'Room Live' : 'Connected'),
-            showReconnect: false
-          },
-          reconnecting: {
-            pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-            dot: 'bg-amber-400 animate-pulse',
-            label: customLabel || 'Reconnecting...',
-            showReconnect: true
-          },
-          disconnected: {
-            pill: 'bg-red-500/15 text-red-300 border-red-500/30',
-            dot: 'bg-red-400',
-            label: customLabel || 'Disconnected',
-            showReconnect: true
-          }
+          registering: { pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30', dot: 'bg-amber-400 animate-pulse', label: customLabel || 'Opening room...', showReconnect: false },
+          live: { pill: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30', dot: 'bg-emerald-400', label: customLabel || (app.isHost ? `Room Live • ${relay.readyCount}/${relay.clients.length} relays` : 'Connected'), showReconnect: false },
+          reconnecting: { pill: 'bg-amber-500/15 text-amber-300 border-amber-500/30', dot: 'bg-amber-400 animate-pulse', label: customLabel || 'Reconnecting...', showReconnect: true },
+          disconnected: { pill: 'bg-red-500/15 text-red-300 border-red-500/30', dot: 'bg-red-400', label: customLabel || 'Disconnected', showReconnect: true }
         };
-
         const cfg = styles[status] || styles.disconnected;
         document.querySelectorAll('.conn-status-pill').forEach((pill) => {
           pill.className = `conn-status-pill inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${cfg.pill}`;
@@ -2820,12 +3017,8 @@
           if (dot) dot.className = `conn-dot w-1.5 h-1.5 rounded-full ${cfg.dot}`;
           if (lbl) lbl.textContent = cfg.label;
         });
-
-        document.querySelectorAll('.conn-reconnect-btn').forEach((btn) => {
-          btn.classList.toggle('hidden', !cfg.showReconnect);
-        });
-
-        const copyDisabled = app.mode === 'online' && app.isHost && !app.net.roomReady;
+        document.querySelectorAll('.conn-reconnect-btn').forEach((btn) => btn.classList.toggle('hidden', !cfg.showReconnect));
+        const copyDisabled = app.mode === 'online' && app.isHost && status === 'registering';
         const copyCodeBtn = $('btn-copy-code');
         const copyLinkBtn = $('btn-copy-link');
         if (copyCodeBtn) copyCodeBtn.disabled = copyDisabled;
@@ -2838,7 +3031,6 @@
         const lbl = $('join-status-text');
         const retryBtn = $('btn-retry-join');
         if (!box) return;
-
         box.classList.toggle('hidden', !visible);
         if (!visible) return;
         lbl.textContent = text;
@@ -2854,427 +3046,22 @@
         }
       }
 
-      function startHeartbeat() {
-        stopHeartbeat();
-        app.net.lastHostActivity = Date.now();
-        app.net.heartbeatTimer = setInterval(() => {
-          if (app.mode !== 'online' || app.net.isIntentionalClose) return;
-          if (app.isHost) {
-            const now = Date.now();
-            app.guestConns.forEach((conn, peerId) => {
-              if (!conn) return;
-              // Guests that vanish without a close event (sleeping phone, dead Wi-Fi)
-              // are detected by silence and handled like a normal disconnect.
-              if (conn._baLastSeen && now - conn._baLastSeen > GUEST_SILENCE_TIMEOUT_MS) {
-                app.guestConns.delete(peerId);
-                try { conn.close(); } catch (e) {}
-                handleGuestDisconnected(peerId);
-                return;
-              }
-              if (conn.open) {
-                try { conn.send({ type: 'PING', ts: now }); } catch (e) {}
-              }
-            });
-            if (app.peer && app.peer.disconnected && !app.peer.destroyed) {
-              updateConnectionUI('reconnecting');
-              schedulePeerReconnect();
-            }
-          } else {
-            if (app.net.joinInFlight) return; // a join/rejoin attempt is already running
-            if (app.hostConn && app.hostConn.open) {
-              try { app.hostConn.send({ type: 'PING', ts: Date.now() }); } catch (e) {}
-              if (Date.now() - app.net.lastHostActivity > 18000) {
-                // The channel says "open" but the host stopped answering: drop it and rejoin.
-                app.net.lastHostActivity = Date.now();
-                const stale = app.hostConn;
-                app.hostConn = null;
-                try { if (typeof stale.removeAllListeners === 'function') stale.removeAllListeners(); } catch (e) {}
-                try { stale.close(); } catch (e) {}
-                triggerManualReconnect(true);
-              }
-            } else if ((app.view === 'lobby' || app.view === 'game') && app.net.status !== 'disconnected') {
-              // After the final failed attempt we wait for the user to press Reconnect
-              // instead of looping forever when the host has really gone.
-              updateConnectionUI('reconnecting');
-              schedulePeerReconnect();
-            }
-          }
-        }, 6000);
-      }
-
-      function stopHeartbeat() {
-        if (app.net.heartbeatTimer) {
-          clearInterval(app.net.heartbeatTimer);
-          app.net.heartbeatTimer = null;
-        }
-      }
-
-      function bindHostPeerEvents(peer, isRecreation = false) {
-        // Every handler ignores events from an old Peer object that has been replaced.
-        const isCurrent = () => app.peer === peer && !app.net.isIntentionalClose;
-
-        peer.on('open', (id) => {
-          if (!isCurrent()) return;
-          app.myPeerId = id;
-          app.net.roomReady = true;
-          clearTimeout(app.net.roomRegisterTimer);
-          app.net.reconnectAttempts = 0;
-          clearTimeout(app.net.reconnectTimer);
-          app.net.reconnectTimer = null;
-
-          if (!isRecreation) {
-            app.mySeat = 0;
-            app.roomSeats[0] = {
-              name: app.myName, type: 'human', peerId: id, sessionId: app.mySessionId,
-              inCall: app.media.inCall, muted: app.media.muted, camOn: app.media.camOn
-            };
-            renderLobbySeats();
-            showToast(`Room ${app.roomCode} is live! Share the code or invite link.`, 'success');
-          } else {
-            if (app.roomSeats[app.mySeat]) app.roomSeats[app.mySeat].peerId = id;
-            showToast(`Room ${app.roomCode} reconnected!`, 'success');
-          }
-          updateConnectionUI('live');
-          startHeartbeat();
-        });
-
-        peer.on('connection', (conn) => {
-          if (!isCurrent()) { try { conn.close(); } catch (e) {} return; }
-          conn._baLastSeen = Date.now();
-          conn.on('data', (data) => {
-            conn._baLastSeen = Date.now();
-            handleHostReceivedData(conn, data);
-          });
-          conn.on('close', () => handleGuestDisconnected(conn.peer, conn));
-          conn.on('error', () => handleGuestDisconnected(conn.peer, conn));
-        });
-
-        peer.on('call', (call) => { if (isCurrent()) handleIncomingMediaCall(call); });
-
-        peer.on('disconnected', () => {
-          if (!isCurrent()) return;
-          updateConnectionUI('reconnecting');
-          schedulePeerReconnect();
-        });
-
-        peer.on('close', () => {
-          if (!isCurrent()) return;
-          updateConnectionUI('disconnected');
-          schedulePeerReconnect();
-        });
-
-        peer.on('error', (err) => {
-          if (!isCurrent()) return;
-          const type = err && err.type;
-          if (type === 'unavailable-id') {
-            if (!isRecreation && !app.net.roomReady) {
-              showToast('Code in use, generating a fresh room code...', 'warn');
-              createOnlineRoom();
-            } else {
-              updateConnectionUI('reconnecting');
-              schedulePeerReconnect();
-            }
-          } else if (type === 'peer-unavailable') {
-            // A media call to a peer that left — harmless for the host.
-          } else if (['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(type)) {
-            updateConnectionUI('reconnecting');
-            schedulePeerReconnect();
-          } else {
-            showToast(`Room connection error (${type || 'unknown'}). Check that PeerJS signaling is reachable and try again.`, 'error');
-          }
-        });
-      }
-
-      function createOnlineRoom() {
-        if (typeof Peer === 'undefined') {
-          showToast('PeerJS library could not load. Check your internet connection.', 'error');
-          return;
-        }
-        savePlayerName();
-        cleanupNetwork();
-
-        app.mode = 'online';
-        app.isHost = true;
-        app.game = null;
-        app.net.isIntentionalClose = false;
-        app.net.roomReady = false;
-        app.roomCode = generateRoomCode();
-
-        app.mySeat = 0;
-        app.roomSeats = [
-          { name: app.myName, type: 'human', peerId: null, sessionId: app.mySessionId, inCall: false, muted: false, camOn: false },
-          null, null, null
-        ];
-        openOnlineLobbyUI();
-        updateConnectionUI('registering', 'Registering room...');
-
-        app.peer = new Peer(`${PEER_PREFIX}${app.roomCode}`, PEER_CONFIG);
-        bindHostPeerEvents(app.peer, false);
-        clearTimeout(app.net.roomRegisterTimer);
-        app.net.roomRegisterTimer = setTimeout(() => {
-          if (app.mode === 'online' && app.isHost && !app.net.roomReady) {
-            updateConnectionUI('disconnected', 'Room server did not respond — retry');
-            showToast('Room registration timed out. Check your connection and retry.', 'error');
-          }
-        }, 15000);
-      }
-
-      function joinOnlineRoom(rawCode, isAutoRetry = false) {
-        if (typeof Peer === 'undefined') {
-          showToast('PeerJS library could not load. Check your connection.', 'error');
-          return;
-        }
-        const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-        const inp = $('join-code-input');
-        if (inp) inp.value = code;
-
-        if (code.length !== 5) {
-          showToast('Enter a valid 5-character room code.', 'warn');
-          setJoinStatusUI(true, 'Please enter a valid 5-character room code.', 'error');
-          return;
-        }
-
-        savePlayerName();
-        cleanupNetwork();
-
-        app.mode = 'online';
-        app.isHost = false;
-        app.game = null;
-        app.net.isIntentionalClose = false;
-        if (!isAutoRetry) app.net.triedFreshJoin = false;
-        app.roomCode = code;
-        app.net.lastJoinCode = code;
-        app.net.joinAttempt = 0;
-        const savedSession = loadGuestRoomSession(code);
-        app.net.rejoinToken = savedSession ? savedSession.token : null;
-        app.net.restoredSession = !!savedSession;
-        if (savedSession) {
-          app.mySeat = Number.isInteger(savedSession.seatIdx) ? savedSession.seatIdx : app.mySeat;
-          attemptGuestJoin(code, true);
-        } else {
-          attemptGuestJoin(code, false);
-        }
-      }
-
-      function attemptGuestJoin(code, isRejoin = false) {
-        if (app.net.isIntentionalClose) return;
-        clearTimeout(app.net.joinRetryTimer);
-        clearTimeout(app.net.joinTimeout);
-        clearTimeout(app.net.reconnectTimer);
-        app.net.reconnectTimer = null;
-
-        app.net.joinInFlight = true;
-        app.net.joinAttempt += 1;
-        const attempt = app.net.joinAttempt;
-        const targetHostId = `${PEER_PREFIX}${code}`;
-        const inRoomView = () => app.view === 'lobby' || app.view === 'game';
-
-        if (!inRoomView()) {
-          setJoinStatusUI(true, `${isRejoin ? 'Restoring your seat in' : 'Connecting to'} ${code}... (Attempt ${attempt}/${MAX_JOIN_ATTEMPTS})`, 'connecting');
-        } else {
-          updateConnectionUI('reconnecting', `Reconnecting (${attempt}/${MAX_JOIN_ATTEMPTS})...`);
-        }
-
-        // Detach listeners BEFORE closing the old connection/peer. Otherwise their
-        // close handlers schedule another reconnect that kills this new attempt.
-        if (app.hostConn) {
-          const oldConn = app.hostConn;
-          app.hostConn = null;
-          try { if (typeof oldConn.removeAllListeners === 'function') oldConn.removeAllListeners(); } catch (e) {}
-          try { oldConn.close(); } catch (e) {}
-        }
-        if (app.peer) {
-          const oldPeer = app.peer;
-          app.peer = null;
-          try { if (typeof oldPeer.removeAllListeners === 'function') oldPeer.removeAllListeners(); } catch (e) {}
-          try { if (!oldPeer.destroyed) oldPeer.destroy(); } catch (e) {}
-        }
-
-        let settled = false;
-        const peer = new Peer(undefined, PEER_CONFIG);
-        app.peer = peer;
-        const isCurrent = () => app.peer === peer && !app.net.isIntentionalClose && app.net.joinAttempt === attempt;
-
-        const failAttempt = () => {
-          if (settled || !isCurrent()) return;
-          settled = true;
-          clearTimeout(app.net.joinTimeout);
-
-          if (attempt < MAX_JOIN_ATTEMPTS) {
-            if (!inRoomView()) {
-              setJoinStatusUI(true, `Room ${code} not reachable yet — retrying (${attempt + 1}/${MAX_JOIN_ATTEMPTS})...`, 'connecting');
-            }
-            app.net.joinRetryTimer = setTimeout(() => attemptGuestJoin(code, isRejoin), JOIN_RETRY_DELAY_MS);
-            return;
-          }
-
-          // Final attempt failed: release everything; Retry/Reconnect builds a fresh Peer.
-          app.net.joinInFlight = false;
-          if (app.hostConn) { try { app.hostConn.removeAllListeners && app.hostConn.removeAllListeners(); app.hostConn.close(); } catch (e) {} }
-          app.hostConn = null;
-          try { peer.removeAllListeners && peer.removeAllListeners(); } catch (e) {}
-          try { if (!peer.destroyed) peer.destroy(); } catch (e) {}
-          app.peer = null;
-
-          if (inRoomView()) {
-            updateConnectionUI('disconnected', 'Host unreachable');
-            showToast('Could not reconnect to host. Tap Reconnect to try again.', 'warn');
-          } else {
-            if (isRejoin) clearGuestRoomSession(code);
-            app.mode = 'offline';
-            setJoinStatusUI(true, isRejoin
-              ? `Could not restore your seat in ${code}. The host may have closed the room — tap Retry to join again.`
-              : 'Room not found. Ask the host to keep the game tab open, then tap Retry.', 'error');
-            showToast(`Room "${code}" not reachable after ${MAX_JOIN_ATTEMPTS} attempts.`, 'error');
-          }
-        };
-
-        // A dropped channel during the handshake counts as a failed attempt;
-        // a dropped channel after we are in the room triggers a rejoin.
-        const onLinkLost = () => {
-          if (!isCurrent()) return;
-          if (app.net.joinInFlight) {
-            settled = false;
-            failAttempt();
-          } else if (inRoomView()) {
-            updateConnectionUI('reconnecting');
-            schedulePeerReconnect();
-          }
-        };
-
-        app.net.joinTimeout = setTimeout(failAttempt, JOIN_ATTEMPT_TIMEOUT_MS);
-
-        peer.on('open', (id) => {
-          if (!isCurrent() || settled) return;
-          app.myPeerId = id;
-          const conn = peer.connect(targetHostId, { reliable: true });
-          app.hostConn = conn;
-
-          conn.on('open', () => {
-            if (!isCurrent() || app.hostConn !== conn || settled) return;
-            settled = true;
-            clearTimeout(app.net.joinTimeout);
-            // Channel is open; now wait (bounded) for JOIN_ACCEPTED / REJOIN_ACCEPTED.
-            app.net.joinTimeout = setTimeout(() => {
-              if (!isCurrent() || app.hostConn !== conn || !app.net.joinInFlight) return;
-              settled = false;
-              failAttempt();
-            }, 12000);
-            app.net.lastHostActivity = Date.now();
-
-            conn.send({
-              type: isRejoin ? 'REJOIN' : 'JOIN',
-              name: app.myName,
-              peerId: id,
-              sessionId: app.mySessionId,
-              rejoinToken: isRejoin ? app.net.rejoinToken : null,
-              prevSeat: app.mySeat
-            });
-            startHeartbeat();
-          });
-
-          conn.on('data', (data) => {
-            if (app.hostConn !== conn) return;
-            app.net.lastHostActivity = Date.now();
-            handleGuestReceivedData(data);
-          });
-
-          conn.on('close', () => { if (app.hostConn === conn) onLinkLost(); });
-          conn.on('error', () => { if (app.hostConn === conn) onLinkLost(); });
-        });
-
-        peer.on('call', (call) => { if (isCurrent()) handleIncomingMediaCall(call); });
-
-        peer.on('disconnected', () => {
-          if (!isCurrent()) return;
-          // Losing the signaling server does NOT break an open data channel.
-          // Just re-register for future media calls; only rejoin if the game link is down too.
-          if (app.hostConn && app.hostConn.open && !app.net.joinInFlight) {
-            setTimeout(() => {
-              if (isCurrent() && peer.disconnected && !peer.destroyed) {
-                try { peer.reconnect(); } catch (e) {}
-              }
-            }, 1500);
-          } else {
-            onLinkLost();
-          }
-        });
-
-        peer.on('error', (err) => {
-          if (!isCurrent()) return;
-          const type = err && err.type;
-          // peer-unavailable after we are in the room comes from a media call to someone who left.
-          if (type === 'peer-unavailable' && !app.net.joinInFlight) return;
-          if (app.hostConn && app.hostConn.open && !app.net.joinInFlight) return;
-          onLinkLost();
-        });
-      }
-
-      function schedulePeerReconnect(immediate = false) {
-        if (app.mode !== 'online' || app.net.isIntentionalClose) return;
-        if (!app.isHost && app.net.joinInFlight && !immediate) return;
-        if (app.net.reconnectTimer && !immediate) return;
-
-        clearTimeout(app.net.reconnectTimer);
-        app.net.reconnectAttempts += 1;
-        const delay = immediate ? 150 : Math.min(10000, 1000 * Math.pow(2, Math.min(app.net.reconnectAttempts - 1, 3)));
-
-        app.net.reconnectTimer = setTimeout(() => {
-          app.net.reconnectTimer = null;
-          if (app.mode !== 'online' || app.net.isIntentionalClose) return;
-
-          if (app.isHost) {
-            if (app.peer && !app.peer.destroyed && app.peer.disconnected) {
-              try { app.peer.reconnect(); updateConnectionUI('reconnecting'); return; } catch (e) {}
-            }
-            if (!app.peer || app.peer.destroyed) {
-              updateConnectionUI('reconnecting', 'Restoring room...');
-              if (app.peer) { try { app.peer.removeAllListeners && app.peer.removeAllListeners(); } catch (e) {} }
-              app.peer = new Peer(`${PEER_PREFIX}${app.roomCode}`, PEER_CONFIG);
-              bindHostPeerEvents(app.peer, true);
-            } else if (!app.peer.disconnected && app.net.roomReady) {
-              updateConnectionUI('live');
-            }
-          } else {
-            if (!app.hostConn || !app.hostConn.open) {
-              if (!app.net.rejoinToken) {
-                updateConnectionUI('disconnected', 'Seat lost — rejoin');
-                return;
-              }
-              app.net.joinAttempt = 0;
-              attemptGuestJoin(app.roomCode, true);
-            } else {
-              updateConnectionUI('live');
-            }
-          }
-        }, delay);
-      }
-
-      function triggerManualReconnect(silent = false) {
-        if (app.mode !== 'online') return;
-        // Automatic triggers (tab visible again, network back) must not cut off a join already in progress.
-        if (silent && !app.isHost && app.net.joinInFlight) return;
-        if (!app.isHost && !app.roomCode) return;
-        app.net.isIntentionalClose = false;
-        app.net.reconnectAttempts = 0;
-        if (!app.isHost) app.net.joinInFlight = false;
-        updateConnectionUI('reconnecting');
-        if (!silent) showToast('Reconnecting to room...', 'info');
-        schedulePeerReconnect(true);
-      }
-
+      // -----------------------------------------------------------------------
+      // Sending helpers
+      // -----------------------------------------------------------------------
       function sendToHost(payload) {
-        if (app.hostConn && app.hostConn.open) {
-          try { app.hostConn.send(payload); } catch (e) {}
-        }
+        if (app.mode !== 'online' || app.isHost) return;
+        relaySend('host', payload);
       }
 
-      function broadcastToGuests(payload, excludePeerId = null) {
-        app.guestConns.forEach((conn, peerId) => {
-          if (peerId !== excludePeerId && conn && conn.open) {
-            try { conn.send(payload); } catch (e) {}
-          }
-        });
+      function sendToGuest(peerId, payload) {
+        if (app.mode !== 'online' || !app.isHost || !peerId) return;
+        relaySend(peerId, payload);
+      }
+
+      function broadcastToGuests(payload) {
+        if (app.mode !== 'online' || !app.isHost) return;
+        relaySend('all', payload);
       }
 
       function getPublicRoomSeats() {
@@ -3286,308 +3073,501 @@
       }
 
       function broadcastLobbySync() {
-        broadcastToGuests({
-          type: 'LOBBY_SYNC',
+        app.net.lobbyRev += 1;
+        broadcastToGuests({ type: 'LOBBY_SYNC', roomSeats: getPublicRoomSeats(), selectedGame: app.selectedGame, lrev: app.net.lobbyRev });
+        scheduleHostPersist();
+      }
+
+      // -----------------------------------------------------------------------
+      // Heartbeat (both sides) — also heals any message that got lost
+      // -----------------------------------------------------------------------
+      function startHeartbeat() {
+        stopHeartbeat();
+        app.net.lastHostActivity = Date.now();
+        app.net.heartbeatTimer = setInterval(() => {
+          if (app.mode !== 'online') return;
+          const now = Date.now();
+          if (app.isHost) {
+            broadcastToGuests({ type: 'PING', rev: app.game ? app.game.rev : 0, gid: app.game ? app.game.gid : null, lrev: app.net.lobbyRev });
+            app.net.guests.forEach((info, peerId) => {
+              if (now - info.lastSeen > GUEST_DROP_MS) {
+                app.net.guests.delete(peerId);
+                handleGuestDisconnected(peerId, false);
+              }
+            });
+          } else {
+            if (app.net.joinInFlight) return;
+            sendToHost({ type: 'PING', rev: app.game ? app.game.rev : 0, gid: app.game ? app.game.gid : null, lrev: app.net.lobbyRev, seat: app.mySeat });
+            const silent = now - app.net.lastHostActivity;
+            if (silent > HOST_GONE_MS) {
+              if (app.net.status !== 'disconnected') {
+                updateConnectionUI('disconnected', 'Host left');
+                showToast('The host is not responding. They may have closed the game. Tap Reconnect to try again, or Exit.', 'warn');
+              }
+            } else if (silent > HOST_SLOW_MS) {
+              app.net.hostSlow = true;
+              if (app.net.status === 'live') updateConnectionUI('reconnecting', 'Host not responding...');
+            }
+          }
+        }, HEARTBEAT_MS);
+      }
+
+      function stopHeartbeat() {
+        if (app.net.heartbeatTimer) clearInterval(app.net.heartbeatTimer);
+        app.net.heartbeatTimer = null;
+      }
+
+      function markHostActivity() {
+        app.net.lastHostActivity = Date.now();
+        if (app.net.hostSlow || app.net.status === 'disconnected' || app.net.status === 'reconnecting') {
+          app.net.hostSlow = false;
+          if (relay.readyCount > 0) updateConnectionUI('live');
+        }
+      }
+
+      // -----------------------------------------------------------------------
+      // Host side
+      // -----------------------------------------------------------------------
+      async function openHostRelay() {
+        updateConnectionUI('registering', 'Connecting to relays...');
+        const started = await relayStart(app.roomCode);
+        if (!started) return;
+        const ready = await relayWaitReady();
+        if (app.mode !== 'online' || !app.isHost) return;
+        if (!ready) {
+          updateConnectionUI('disconnected', 'No relay reachable — tap Reconnect');
+          showToast('Could not reach any game relay. Check your internet connection, then tap Reconnect.', 'error');
+          return;
+        }
+        updateConnectionUI('live');
+        startHeartbeat();
+        // Push current state to anyone already waiting (e.g. after a host refresh).
+        broadcastLobbySync();
+        if (app.game) broadcastToGuests({ type: 'STATE_SYNC', game: app.game });
+      }
+
+      function createOnlineRoom() {
+        if (!relayLibraryLoaded()) {
+          showToast('The online library could not load. Check your internet connection and refresh.', 'error');
+          return;
+        }
+        savePlayerName();
+        cleanupNetwork();
+
+        app.mode = 'online';
+        app.isHost = true;
+        app.game = null;
+        app.myPeerId = app.mySessionId;
+        app.net.hostId = app.myPeerId;
+        app.net.guests = new Map();
+        app.net.lobbyRev = 0;
+        app.roomCode = generateRoomCode();
+        app.mySeat = 0;
+        app.roomSeats = [
+          { name: app.myName, type: 'human', peerId: app.myPeerId, inCall: false, muted: false, camOn: false },
+          null, null, null
+        ];
+        try { sessionStorage.removeItem(GUEST_ROOM_KEY); } catch (e) {}
+        openOnlineLobbyUI();
+        openHostRelay().then(() => {
+          if (app.net.status === 'live') showToast(`Room ${app.roomCode} is live! Share the code or invite link.`, 'success');
+        });
+        scheduleHostPersist();
+      }
+
+      // Host tab refresh: bring the same room back with the same code, seats and match.
+      function restoreHostRoom(saved) {
+        app.mode = 'online';
+        app.isHost = true;
+        app.myPeerId = app.mySessionId;
+        app.net.hostId = app.myPeerId;
+        app.roomCode = saved.code;
+        app.selectedGame = saved.selectedGame || 'ludo';
+        app.roomSeats = Array.isArray(saved.roomSeats) ? saved.roomSeats.map((s) => (s ? { ...s, inCall: false, camOn: false, muted: false } : null)) : [null, null, null, null];
+        app.mySeat = Math.max(0, app.roomSeats.findIndex((s) => s && s.peerId === app.myPeerId));
+        app.net.guests = new Map();
+        app.net.lobbyRev = saved.lrev || 0;
+        app.roomSeats.forEach((s) => {
+          if (s && s.type === 'human' && s.peerId && s.peerId !== app.myPeerId) app.net.guests.set(s.peerId, { lastSeen: Date.now() });
+        });
+        app.game = saved.game || null;
+        if (app.game) {
+          if (app.game.phase !== 'OVER' && app.game.phase !== 'MOVE') app.game.phase = 'ROLL';
+          app.game.rev = (app.game.rev || 0) + 1;
+          enterGameScreen();
+        } else {
+          openOnlineLobbyUI();
+        }
+        showToast(`Room ${app.roomCode} restored after refresh.`, 'success');
+        openHostRelay();
+      }
+
+      function scheduleHostPersist() {
+        if (app.mode !== 'online' || !app.isHost) return;
+        clearTimeout(app.net.persistTimer);
+        app.net.persistTimer = setTimeout(() => {
+          if (app.mode !== 'online' || !app.isHost) return;
+          try {
+            sessionStorage.setItem(HOST_ROOM_KEY, JSON.stringify({
+              code: app.roomCode, roomSeats: app.roomSeats, selectedGame: app.selectedGame,
+              game: app.game, lrev: app.net.lobbyRev, savedAt: Date.now()
+            }));
+          } catch (e) {}
+        }, 300);
+      }
+
+      function hostSeatOf(peerId) {
+        if (!peerId) return -1;
+        return app.roomSeats.findIndex((seat) => seat && seat.peerId === peerId && (seat.type === 'human' || seat.droppedToBot));
+      }
+
+      function hostAcceptGuest(peerId, seatIdx) {
+        sendToGuest(peerId, {
+          type: 'JOIN_ACCEPTED',
+          seatIdx,
+          hostId: app.myPeerId,
+          roomCode: app.roomCode,
           roomSeats: getPublicRoomSeats(),
-          selectedGame: app.selectedGame
+          selectedGame: app.selectedGame,
+          lrev: app.net.lobbyRev,
+          game: app.game
         });
       }
 
-      function getHostSeatForConnection(conn) {
-        if (!conn || !conn.peer) return -1;
-        return app.roomSeats.findIndex((seat) => seat && seat.type === 'human' && seat.peerId === conn.peer);
+      // A guest we had marked as gone is talking again: give their seat back.
+      function hostRestoreReturningGuest(seatIdx, peerId) {
+        const seat = app.roomSeats[seatIdx];
+        if (!seat) return;
+        const wasBot = seat.droppedToBot;
+        if (!wasBot && !seat.disconnected) return;
+        clearTimeout(app.net.seatReservationTimers.get(peerId));
+        app.net.seatReservationTimers.delete(peerId);
+        const baseName = seat.humanName || String(seat.name).replace(/ \(Bot\)$/, '');
+        app.roomSeats[seatIdx] = { ...seat, name: baseName, type: 'human', disconnected: false, droppedToBot: false };
+        if (app.game && app.game.players[seatIdx]) {
+          app.game.players[seatIdx].type = 'human';
+          app.game.players[seatIdx].name = baseName;
+          app.game.players[seatIdx].peerId = peerId;
+          addChatLog(`🔄 ${baseName} reconnected!`);
+          syncAndRefresh();
+          scheduleAITurnIfNeeded(); // cancels a pending bot action for them
+        } else {
+          renderLobbySeats();
+        }
+        broadcastLobbySync();
+        showToast(`${baseName} reconnected!`, 'success');
       }
 
-      function handleHostReceivedData(conn, data) {
-        if (!data || typeof data !== 'object' || typeof data.type !== 'string') return;
-        if (data.type === 'PING') { try { conn.send({ type: 'PONG', ts: data.ts }); } catch (e) {} return; }
-        if (data.type === 'PONG') return;
-
-        if (data.type === 'LEAVE') {
-          if (getHostSeatForConnection(conn) !== -1) handleGuestDisconnected(conn.peer, conn, true);
-          try { conn.close(); } catch (e) {}
-          return;
+      function handleHostReceivedData(fromId, data) {
+        const seatIdx = hostSeatOf(fromId);
+        if (seatIdx !== -1) {
+          const info = app.net.guests.get(fromId) || { lastSeen: 0 };
+          info.lastSeen = Date.now();
+          app.net.guests.set(fromId, info);
+          if (data.type !== 'LEAVE') hostRestoreReturningGuest(seatIdx, fromId);
         }
 
-        if (data.type === 'REJOIN') {
-          const sessionId = String(data.sessionId || '').slice(0, 128);
-          // Rejoin by persistent client session ID, never by a display name.
-          let seatIdx = sessionId
-            ? app.roomSeats.findIndex((seat) => seat && seat.sessionId === sessionId)
-            : -1;
-          const presentedToken = String(data.rejoinToken || '');
-          if (seatIdx !== -1 && app.roomSeats[seatIdx].rejoinToken && presentedToken === app.roomSeats[seatIdx].rejoinToken) {
-            clearTimeout(app.net.seatReservationTimers.get(sessionId));
-            app.net.seatReservationTimers.delete(sessionId);
-            const previousPeerId = app.roomSeats[seatIdx].peerId;
-            if (previousPeerId && previousPeerId !== conn.peer) app.guestConns.delete(previousPeerId);
-            app.guestConns.set(conn.peer, conn);
-            const cleanName = String(data.name || app.roomSeats[seatIdx].name || 'Player').replace(/[<>]/g, '').trim().slice(0, 16) || 'Player';
-            app.roomSeats[seatIdx] = { ...app.roomSeats[seatIdx], name: cleanName, type: 'human', peerId: conn.peer, sessionId, disconnected: false, inCall: false, muted: false, camOn: false };
-            if (app.game && app.game.players[seatIdx]) {
-              app.game.players[seatIdx].type = 'human';
-              app.game.players[seatIdx].name = cleanName;
-              app.game.players[seatIdx].peerId = conn.peer;
-            }
-            conn.send({
-              type: 'REJOIN_ACCEPTED',
-              seatIdx,
-              rejoinToken: app.roomSeats[seatIdx].rejoinToken,
-              roomCode: app.roomCode,
-              selectedGame: app.selectedGame,
-              roomSeats: getPublicRoomSeats(),
-              game: app.game
-            });
-            broadcastLobbySync();
-            if (app.game) {
-              broadcastToGuests({ type: 'STATE_SYNC', game: app.game });
-              updateGameUI();
-              renderTokens(false);
-              scheduleAITurnIfNeeded(); // cancels a pending bot action for the returning human
-              addChatLog(`🔄 ${cleanName} reconnected!`);
-            } else {
-              renderLobbySeats();
-            }
-            showToast(`${cleanName} reconnected!`, 'success');
-            return;
+        if (data.type === 'PING') {
+          if (seatIdx === -1) { sendToGuest(fromId, { type: 'NOT_IN_ROOM' }); return; }
+          // Heal lost messages: resend whatever this guest is behind on.
+          if ((data.lrev || 0) < app.net.lobbyRev) {
+            sendToGuest(fromId, { type: 'LOBBY_SYNC', roomSeats: getPublicRoomSeats(), selectedGame: app.selectedGame, lrev: app.net.lobbyRev });
           }
-          conn.send({ type: 'JOIN_REJECTED', reason: 'This browser session no longer owns a reserved seat. Ask the host to free a seat, then join again.' });
+          if (app.game && (data.gid !== app.game.gid || (data.rev || 0) < app.game.rev)) {
+            sendToGuest(fromId, { type: 'STATE_SYNC', game: app.game });
+          } else if (!app.game && data.gid) {
+            sendToGuest(fromId, { type: 'RETURN_TO_LOBBY', selectedGame: app.selectedGame, roomSeats: getPublicRoomSeats(), lrev: app.net.lobbyRev });
+          }
           return;
         }
 
         if (data.type === 'JOIN') {
-          if (app.view === 'game') {
-            conn.send({ type: 'JOIN_REJECTED', reason: 'Match already in progress.' });
+          const cleanName = String(data.name || 'Player').replace(/[<>]/g, '').trim().slice(0, 16) || 'Player';
+          // Same player again (lost reply, page refresh, network change): just re-accept.
+          if (seatIdx !== -1) {
+            if (app.roomSeats[seatIdx].type === 'human' && app.roomSeats[seatIdx].name !== cleanName && !app.game) {
+              app.roomSeats[seatIdx].name = cleanName;
+              renderLobbySeats();
+              broadcastLobbySync();
+            }
+            hostAcceptGuest(fromId, seatIdx);
             return;
           }
-          const sessionId = String(data.sessionId || '').slice(0, 128);
-          if (!sessionId) {
-            conn.send({ type: 'JOIN_REJECTED', reason: 'Could not identify this browser session. Refresh the page and try again.' });
-            return;
-          }
-          const existingSeat = app.roomSeats.findIndex((seat) => seat && seat.sessionId === sessionId);
-          if (existingSeat !== -1) {
-            conn.send({ type: 'JOIN_REJECTED', reason: 'This browser already has a seat in the room. Use Reconnect instead.' });
+          if (app.game) {
+            sendToGuest(fromId, { type: 'JOIN_REJECTED', reason: 'A match is already in progress. Ask the host to return to the lobby, then join.' });
             return;
           }
           let openSeat = app.roomSeats.findIndex((s) => s === null);
-          if (openSeat === -1) openSeat = app.roomSeats.findIndex((s) => s && s.type === 'bot');
+          if (openSeat === -1) openSeat = app.roomSeats.findIndex((s) => s && s.type === 'bot' && !s.droppedToBot);
           if (openSeat === -1) {
-            conn.send({ type: 'JOIN_REJECTED', reason: 'Room is full (4/4 players).' });
+            sendToGuest(fromId, { type: 'JOIN_REJECTED', reason: 'Room is full (4/4 players).' });
             return;
           }
-          const cleanName = String(data.name || 'Player').replace(/[<>]/g, '').trim().slice(0, 16) || 'Player';
-          const rejoinToken = createSecureToken();
-          app.guestConns.set(conn.peer, conn);
-          app.roomSeats[openSeat] = { name: cleanName, type: 'human', peerId: conn.peer, sessionId, rejoinToken, inCall: false, muted: false, camOn: false };
-          conn.send({
-            type: 'JOIN_ACCEPTED',
-            seatIdx: openSeat,
-            rejoinToken,
-            roomSeats: getPublicRoomSeats(),
-            selectedGame: app.selectedGame
-          });
+          app.roomSeats[openSeat] = { name: cleanName, type: 'human', peerId: fromId, inCall: false, muted: false, camOn: false };
+          app.net.guests.set(fromId, { lastSeen: Date.now() });
           renderLobbySeats();
           broadcastLobbySync();
+          hostAcceptGuest(fromId, openSeat);
           showToast(`${cleanName} joined the room!`, 'success');
+          return;
+        }
+
+        if (seatIdx === -1) {
+          // Unknown sender (e.g. host lost its state): ask them to join again.
+          if (data.type !== 'LEAVE') sendToGuest(fromId, { type: 'NOT_IN_ROOM' });
+          return;
+        }
+
+        if (data.type === 'LEAVE') {
+          app.net.guests.delete(fromId);
+          handleGuestDisconnected(fromId, true);
         }
         else if (data.type === 'SWITCH_SEAT') {
-          const fromIdx = getHostSeatForConnection(conn);
           const targetIdx = Number(data.targetIdx);
-          if (fromIdx !== -1 && Number.isInteger(targetIdx) && targetIdx >= 0 && targetIdx < 4) switchPlayerSeat(fromIdx, targetIdx);
+          if (!app.game && Number.isInteger(targetIdx) && targetIdx >= 0 && targetIdx < 4) switchPlayerSeat(seatIdx, targetIdx);
         }
         else if (data.type === 'ACTION_ROLL') {
-          const seatIdx = getHostSeatForConnection(conn);
-          if (seatIdx !== -1 && app.game && app.game.turn === seatIdx && app.game.phase === 'ROLL') executeRoll(seatIdx);
+          if (app.game && app.game.turn === seatIdx && app.game.phase === 'ROLL') executeRoll(seatIdx);
         }
         else if (data.type === 'ACTION_MOVE') {
-          const seatIdx = getHostSeatForConnection(conn);
           const tokenIdx = Number(data.tokenIdx);
-          if (seatIdx !== -1 && app.game && app.game.turn === seatIdx && app.game.gameType === 'ludo' && Number.isInteger(tokenIdx) && tokenIdx >= 0 && tokenIdx < 4) executeLudoMove(seatIdx, tokenIdx);
+          if (app.game && app.game.turn === seatIdx && app.game.gameType === 'ludo' && Number.isInteger(tokenIdx) && tokenIdx >= 0 && tokenIdx < 4) executeLudoMove(seatIdx, tokenIdx);
         }
         else if (data.type === 'CHAT') {
-          const seatIdx = getHostSeatForConnection(conn);
-          if (seatIdx === -1) return;
           const name = app.roomSeats[seatIdx].name;
           const text = String(data.text || '').replace(/[<>]/g, '').trim().slice(0, 300);
+          const msgId = String(data.mid || '').slice(0, 40);
           if (!text) return;
           addChatMessage(name, text, seatIdx);
-          broadcastToGuests({ type: 'CHAT', name, text, seatIdx }, conn.peer);
+          broadcastToGuests({ type: 'CHAT', name, text, seatIdx, from: fromId, mid: msgId });
         }
         else if (data.type === 'EMOJI') {
-          const seatIdx = getHostSeatForConnection(conn);
-          if (seatIdx === -1 || !ALLOWED_EMOJIS.includes(data.emoji)) return;
-          spawnFloatingEmoji(data.emoji, conn.peer);
-          broadcastToGuests({ type: 'EMOJI', emoji: data.emoji, peerId: conn.peer }, conn.peer);
+          if (!ALLOWED_EMOJIS.includes(data.emoji)) return;
+          spawnFloatingEmoji(data.emoji, fromId);
+          broadcastToGuests({ type: 'EMOJI', emoji: data.emoji, peerId: fromId });
         }
         else if (data.type === 'MEDIA_STATE') {
-          const seatIdx = getHostSeatForConnection(conn);
-          if (seatIdx === -1) return;
-          if (seatIdx !== -1 && app.roomSeats[seatIdx]) {
-            app.roomSeats[seatIdx].inCall = !!data.inCall;
-            app.roomSeats[seatIdx].muted = !!data.muted;
-            app.roomSeats[seatIdx].camOn = !!data.camOn;
-          }
+          const seat = app.roomSeats[seatIdx];
+          seat.inCall = !!data.inCall;
+          seat.muted = !!data.muted;
+          seat.camOn = !!data.camOn;
           broadcastLobbySync();
           renderLobbySeats();
-          if (data.inCall && app.media.inCall) ensureCallToPeer(conn.peer);
-          if (!data.inCall) removeRemotePeerMedia(conn.peer);
+          syncCallsWithSeats();
           refreshVideoTilesMeta();
         }
       }
 
-      function handleGuestDisconnected(peerId, conn = null, intentional = false) {
-        if (app.net.isIntentionalClose || !app.isHost) return;
-        const activeConn = app.guestConns.get(peerId);
-        if (activeConn && activeConn !== conn && conn) return; // a newer connection replaced this one
-        if (activeConn && activeConn.open && !intentional) return;
-        app.guestConns.delete(peerId);
-        removeRemotePeerMedia(peerId);
+      function handleGuestDisconnected(peerId, intentional) {
+        if (app.mode !== 'online' || !app.isHost) return;
+        closePeerMedia(peerId);
         const seatIdx = app.roomSeats.findIndex((s) => s && s.peerId === peerId);
         if (seatIdx === -1) return;
-        // 'close' and 'error' both fire for one drop — only handle it once.
-        if (app.roomSeats[seatIdx].type !== 'human') return;
+        const seat = app.roomSeats[seatIdx];
+        if (seat.type !== 'human') {
+          if (intentional && seat.droppedToBot) seat.droppedToBot = false; // left for good: stays a bot
+          return;
+        }
+        const name = seat.name;
+        const inMatch = app.view === 'game' && app.game && app.game.players[seatIdx];
 
-        const name = app.roomSeats[seatIdx].name;
+        if (inMatch) {
+          // A bot plays for them; if they come back (not intentional) they get the seat back.
+          app.roomSeats[seatIdx] = { ...seat, type: 'bot', name: `${name} (Bot)`, humanName: name, droppedToBot: !intentional, inCall: false, camOn: false };
+          app.game.players[seatIdx].type = 'bot';
+          app.game.players[seatIdx].name = `${name} (Bot)`;
+          addChatLog(intentional ? `👋 ${name} left — AI Bot took over.` : `⚠️ ${name} lost connection — AI Bot is playing until they return.`);
+          broadcastLobbySync();
+          syncAndRefresh();
+          scheduleAITurnIfNeeded();
+          return;
+        }
+
         if (intentional) {
-          // Guest pressed Leave/Exit: free the seat now instead of reserving it.
-          clearTimeout(app.net.seatReservationTimers.get(app.roomSeats[seatIdx].sessionId));
-          if (app.view === 'game' && app.game && app.game.players[seatIdx]) {
-            app.roomSeats[seatIdx] = { ...app.roomSeats[seatIdx], type: 'bot', name: `${name} (Bot)`, sessionId: null, rejoinToken: null, inCall: false };
-            app.game.players[seatIdx].type = 'bot';
-            app.game.players[seatIdx].name = `${name} (Bot)`;
-            addChatLog(`👋 ${name} left — AI Bot took over.`);
-            syncAndRefresh();
-            scheduleAITurnIfNeeded();
-          } else {
-            app.roomSeats[seatIdx] = null;
-            renderLobbySeats();
-            broadcastLobbySync();
-          }
+          app.roomSeats[seatIdx] = null;
+          renderLobbySeats();
+          broadcastLobbySync();
           showToast(`${name} left the room.`, 'info');
           return;
         }
-        if (app.view === 'game' && app.game && app.game.players[seatIdx]) {
-          app.roomSeats[seatIdx].type = 'bot';
-          app.roomSeats[seatIdx].name = `${name} (Bot)`;
-          app.roomSeats[seatIdx].inCall = false;
-          app.game.players[seatIdx].type = 'bot';
-          app.game.players[seatIdx].name = `${name} (Bot)`;
-          addChatLog(`⚠️ ${name} disconnected — AI Bot took over.`);
-          syncAndRefresh();
-          scheduleAITurnIfNeeded();
-        } else {
-          const seat = app.roomSeats[seatIdx];
-          const sessionId = seat && seat.sessionId;
-          // Keep a short seat reservation so a transient mobile/Wi-Fi drop can recover.
-          app.roomSeats[seatIdx] = { ...seat, peerId: null, disconnected: true, inCall: false, camOn: false };
-          renderLobbySeats();
-          broadcastLobbySync();
-          showToast(`${name} disconnected. Seat reserved for 60 seconds while they reconnect.`, 'warn');
-          if (sessionId) {
-            clearTimeout(app.net.seatReservationTimers.get(sessionId));
-            const timer = setTimeout(() => {
-              const currentIdx = app.roomSeats.findIndex((s) => s && s.sessionId === sessionId && !s.peerId && s.disconnected);
-              if (currentIdx !== -1 && app.view === 'lobby') {
-                app.roomSeats[currentIdx] = null;
-                renderLobbySeats();
-                broadcastLobbySync();
-                showToast(`${name}'s reserved seat was released.`, 'info');
-              }
-              app.net.seatReservationTimers.delete(sessionId);
-            }, 60000);
-            app.net.seatReservationTimers.set(sessionId, timer);
+
+        // Lobby: keep the seat for 60 s so a phone that slept or switched network can come back.
+        app.roomSeats[seatIdx] = { ...seat, disconnected: true, inCall: false, camOn: false };
+        renderLobbySeats();
+        broadcastLobbySync();
+        showToast(`${name} lost connection. Seat kept for 60 seconds.`, 'warn');
+        clearTimeout(app.net.seatReservationTimers.get(peerId));
+        app.net.seatReservationTimers.set(peerId, setTimeout(() => {
+          app.net.seatReservationTimers.delete(peerId);
+          const idx = app.roomSeats.findIndex((s) => s && s.peerId === peerId && s.disconnected);
+          if (idx !== -1 && !app.game) {
+            app.roomSeats[idx] = null;
+            renderLobbySeats();
+            broadcastLobbySync();
+            showToast(`${name}'s seat was released.`, 'info');
           }
-        }
+        }, 60000));
       }
 
-      function handleGuestReceivedData(data) {
-        if (!data || !data.type) return;
-        if (data.type === 'PING') { sendToHost({ type: 'PONG', ts: data.ts }); return; }
-        if (data.type === 'PONG') return;
+      // -----------------------------------------------------------------------
+      // Guest side
+      // -----------------------------------------------------------------------
+      async function joinOnlineRoom(rawCode) {
+        if (!relayLibraryLoaded()) {
+          showToast('The online library could not load. Check your internet connection and refresh.', 'error');
+          setJoinStatusUI(true, 'Online library did not load. Check internet and refresh the page.', 'error');
+          return;
+        }
+        const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const inp = $('join-code-input');
+        if (inp) inp.value = code;
+        if (code.length !== 5) {
+          showToast('Enter a valid 5-character room code.', 'warn');
+          setJoinStatusUI(true, 'Please enter a valid 5-character room code.', 'error');
+          return;
+        }
 
-        if (data.type === 'JOIN_REJECTED') {
-          clearTimeout(app.net.joinTimeout);
-          app.net.joinInFlight = false;
-          const code = app.roomCode;
-          const staleSeat = /no longer owns|reserved seat/i.test(String(data.reason || ''));
-          if (staleSeat) clearGuestRoomSession(code);
-          cleanupNetwork();
-          // Our saved seat expired — fall back to a normal join once instead of making the user click again.
-          if (staleSeat && !app.net.triedFreshJoin && app.view !== 'game') {
-            app.net.triedFreshJoin = true;
-            if (app.view === 'lobby') showHomeCards();
-            showToast('Your old seat expired — joining as a new player...', 'info');
-            setTimeout(() => joinOnlineRoom(code, true), 300);
+        savePlayerName();
+        cleanupNetwork();
+        try { sessionStorage.removeItem(HOST_ROOM_KEY); } catch (e) {}
+
+        app.mode = 'online';
+        app.isHost = false;
+        app.game = null;
+        app.myPeerId = app.mySessionId;
+        app.net.hostId = null;
+        app.net.lobbyRev = 0;
+        app.roomCode = code;
+
+        setJoinStatusUI(true, 'Connecting to game relays...', 'connecting');
+        const started = await relayStart(code);
+        if (!started || app.roomCode !== code || app.isHost) return;
+        const ready = await relayWaitReady();
+        if (app.roomCode !== code || app.isHost || app.mode !== 'online') return;
+        if (!ready) {
+          relayStop();
+          app.mode = 'offline';
+          setJoinStatusUI(true, 'Could not reach the game relays. Check your internet (or try another Wi-Fi / mobile data), then tap Retry.', 'error');
+          return;
+        }
+        startJoinHandshake();
+      }
+
+      function startJoinHandshake() {
+        clearInterval(app.net.joinTimer);
+        app.net.joinInFlight = true;
+        app.net.joinSends = 0;
+        const code = app.roomCode;
+        const inRoom = () => app.view === 'lobby' || app.view === 'game';
+        const sendJoin = () => {
+          if (app.mode !== 'online' || app.isHost || app.roomCode !== code || !app.net.joinInFlight) {
+            clearInterval(app.net.joinTimer);
             return;
           }
+          if (app.net.joinSends >= JOIN_MAX_SENDS) {
+            clearInterval(app.net.joinTimer);
+            app.net.joinInFlight = false;
+            if (inRoom()) {
+              updateConnectionUI('disconnected', 'Host not found');
+              showToast('Could not reach the host. Make sure their game tab is still open, then tap Reconnect.', 'warn');
+            } else {
+              relayStop();
+              app.mode = 'offline';
+              try { sessionStorage.removeItem(GUEST_ROOM_KEY); } catch (e) {}
+              setJoinStatusUI(true, `Room ${code} did not answer. Check the code, and ask the host to keep the game tab open (not minimised on a phone). Then tap Retry.`, 'error');
+            }
+            return;
+          }
+          app.net.joinSends += 1;
+          if (inRoom()) updateConnectionUI('reconnecting', `Rejoining (${app.net.joinSends}/${JOIN_MAX_SENDS})...`);
+          else setJoinStatusUI(true, `Looking for room ${code}... (${app.net.joinSends}/${JOIN_MAX_SENDS})`, 'connecting');
+          relaySend('host', { type: 'JOIN', name: app.myName });
+        };
+        sendJoin();
+        app.net.joinTimer = setInterval(sendJoin, JOIN_SEND_INTERVAL_MS);
+      }
+
+      function finishJoinHandshake() {
+        clearInterval(app.net.joinTimer);
+        app.net.joinTimer = null;
+        app.net.joinInFlight = false;
+      }
+
+      function adoptSeatsFromHost(roomSeats) {
+        if (!Array.isArray(roomSeats)) return;
+        app.roomSeats = roomSeats;
+        const mine = roomSeats.findIndex((s) => s && s.peerId === app.myPeerId);
+        if (mine !== -1) app.mySeat = mine;
+      }
+
+      function handleGuestReceivedData(fromId, data) {
+        // Only the host may drive the game. Before we know the host, accept just the join reply.
+        if (app.net.hostId && fromId !== app.net.hostId) return;
+        if (!app.net.hostId && data.type !== 'JOIN_ACCEPTED' && data.type !== 'JOIN_REJECTED') return;
+        markHostActivity();
+
+        if (data.type === 'PING') {
+          // Host is ahead of us (we missed a message): ask for a resend right away.
+          const gameBehind = app.game ? (data.gid !== app.game.gid || data.rev > app.game.rev) : !!data.gid;
+          if (gameBehind || (data.lrev || 0) > app.net.lobbyRev) {
+            sendToHost({ type: 'PING', rev: app.game ? app.game.rev : 0, gid: app.game ? app.game.gid : null, lrev: app.net.lobbyRev });
+          }
+          return;
+        }
+
+        if (data.type === 'JOIN_REJECTED') {
+          finishJoinHandshake();
+          relayStop();
           app.mode = 'offline';
+          try { sessionStorage.removeItem(GUEST_ROOM_KEY); } catch (e) {}
           if (app.view !== 'home') showHomeCards();
           setJoinStatusUI(true, data.reason || 'Could not join room.', 'error');
           showToast(data.reason || 'Could not join room.', 'error');
         }
         else if (data.type === 'JOIN_ACCEPTED') {
-          clearTimeout(app.net.joinTimeout);
-          app.net.joinTimeout = null;
-          app.net.joinAttempt = 0;
-          app.net.joinInFlight = false;
-          app.net.triedFreshJoin = false;
-          setJoinStatusUI(false);
-          app.mySeat = data.seatIdx;
-          app.roomSeats = data.roomSeats;
+          const firstJoin = !app.net.hostId;
+          finishJoinHandshake();
+          app.net.hostId = fromId;
+          app.mySeat = Number(data.seatIdx) || 0;
+          adoptSeatsFromHost(data.roomSeats);
+          app.net.lobbyRev = data.lrev || 0;
           if (data.selectedGame) app.selectedGame = data.selectedGame;
-          if (data.rejoinToken) persistGuestRoomSession(app.roomCode, app.mySeat, data.rejoinToken);
-          openOnlineLobbyUI();
-          updateConnectionUI('live');
-          showToast(`Joined room ${app.roomCode} as ${COLORS[app.mySeat].name}!`, 'success');
-        }
-        else if (data.type === 'REJOIN_ACCEPTED') {
-          clearTimeout(app.net.joinTimeout);
-          app.net.joinTimeout = null;
-          app.net.joinAttempt = 0;
-          app.net.joinInFlight = false;
-          app.net.triedFreshJoin = false;
-          app.net.reconnectAttempts = 0;
+          try { sessionStorage.setItem(GUEST_ROOM_KEY, JSON.stringify({ code: app.roomCode, savedAt: Date.now() })); } catch (e) {}
           setJoinStatusUI(false);
-          app.mySeat = data.seatIdx;
-          app.roomSeats = data.roomSeats;
-          if (data.selectedGame) app.selectedGame = data.selectedGame;
-          if (data.rejoinToken) persistGuestRoomSession(app.roomCode, app.mySeat, data.rejoinToken);
           updateConnectionUI('live');
+          startHeartbeat();
           if (data.game) {
             app.game = data.game;
             if (app.view !== 'game') enterGameScreen();
             else { updateGameUI(); renderTokens(true); }
+          } else if (app.view !== 'lobby') {
+            openOnlineLobbyUI();
           } else {
-            if (app.view !== 'lobby') openOnlineLobbyUI();
-            else renderLobbySeats();
+            renderLobbySeats();
           }
-          showToast('Reconnected to room!', 'success');
+          if (app.media.inCall) { broadcastMyMediaState(); syncCallsWithSeats(); }
+          showToast(firstJoin ? `Joined room ${app.roomCode} as ${COLORS[app.mySeat].name}!` : 'Reconnected to room!', 'success');
         }
-        else if (data.type === 'SEAT_ASSIGNED') {
-          app.mySeat = data.seatIdx;
-          if (app.net.rejoinToken) persistGuestRoomSession(app.roomCode, app.mySeat, app.net.rejoinToken);
-          renderLobbySeats();
-          refreshVideoTilesMeta();
+        else if (data.type === 'NOT_IN_ROOM') {
+          // Host restarted or dropped us: quietly ask to join again.
+          if (!app.net.joinInFlight) startJoinHandshake();
         }
         else if (data.type === 'LOBBY_SYNC') {
-          app.roomSeats = data.roomSeats;
+          if ((data.lrev || 0) < app.net.lobbyRev) return; // older than what we have
+          app.net.lobbyRev = data.lrev || app.net.lobbyRev;
+          adoptSeatsFromHost(data.roomSeats);
           if (data.selectedGame) app.selectedGame = data.selectedGame;
-          renderLobbySeats();
-          if (app.media.inCall) {
-            app.roomSeats.forEach((s) => {
-              if (s && s.inCall && s.peerId && s.peerId !== app.myPeerId) {
-                ensureCallToPeer(s.peerId);
-              }
-            });
+          if (!app.roomSeats.some((s) => s && s.peerId === app.myPeerId) && !app.game) {
+            // We are no longer seated (seat released after a long drop) — join again.
+            if (!app.net.joinInFlight) startJoinHandshake();
+            return;
           }
-          Array.from(app.media.remoteStreams.keys()).forEach((pid) => {
-            const seat = app.roomSeats.find((s) => s && s.peerId === pid);
-            if (!seat || !seat.inCall) removeRemotePeerMedia(pid);
-          });
+          renderLobbySeats();
+          syncCallsWithSeats();
           refreshVideoTilesMeta();
         }
         else if (data.type === 'START_GAME') {
+          if (!data.game) return;
           app.game = data.game;
           app.selectedGame = data.game.gameType || 'ludo';
           enterGameScreen();
@@ -3596,105 +3576,150 @@
           app.game = null;
           app.isAnimating = false;
           if (data.selectedGame) app.selectedGame = data.selectedGame;
-          if (data.roomSeats) app.roomSeats = data.roomSeats;
-          openOnlineLobbyUI();
-          showToast('Host returned the room to the lobby.', 'info');
+          if (data.roomSeats) adoptSeatsFromHost(data.roomSeats);
+          if (data.lrev) app.net.lobbyRev = data.lrev;
+          if (app.view !== 'lobby') {
+            openOnlineLobbyUI();
+            showToast('Host returned the room to the lobby.', 'info');
+          } else {
+            renderLobbySeats();
+          }
         }
         else if (data.type === 'DICE_ROLL_ANIM') {
-          // Lock the local controls until the host's next STATE_SYNC arrives.
-          if (app.game) { app.game.phase = 'ROLLING'; app.game.validMoves = []; updateGameUI(); }
+          if (!app.game) return;
+          app.game.phase = 'ROLLING';
+          app.game.validMoves = [];
+          updateGameUI();
           SFX.roll();
           animateDiceVisual(data.diceVal);
         }
         else if (data.type === 'LUDO_MOVE_ANIM') {
           if (!app.game || app.game.gameType !== 'ludo') return;
-          app.game.phase = 'ANIM'; app.game.validMoves = []; updateGameUI();
+          app.game.phase = 'ANIM';
+          app.game.validMoves = [];
+          updateGameUI();
           animateLudoTokenSteps(data.seat, data.tokenIdx, data.startStep, data.targetStep);
         }
         else if (data.type === 'SNL_MOVE_ANIM') {
           if (!app.game || app.game.gameType !== 'snl' || !Array.isArray(data.hopPath)) return;
-          app.game.phase = 'ANIM'; updateGameUI();
+          app.game.phase = 'ANIM';
+          updateGameUI();
           animateSnlMove(data.seat, data.hopPath, data.jumpType, data.jumpDest);
         }
         else if (data.type === 'STATE_SYNC') {
-          if (!data.game) return;
-          app.game = data.game;
+          const g = data.game;
+          if (!g) return;
+          // Ignore an older copy that arrived late through another relay.
+          if (app.game && app.game.gid === g.gid && (g.rev || 0) < (app.game.rev || 0)) return;
+          app.game = g;
           if (app.view !== 'game') { enterGameScreen(); return; }
           updateGameUI();
           renderTokens(false);
-          if (app.game.phase === 'OVER' && $('modal-victory').classList.contains('hidden')) {
+          if (g.phase === 'OVER' && $('modal-victory').classList.contains('hidden')) {
             SFX.victory();
             showVictoryModal();
           }
         }
+        else if (data.type === 'CHAT') {
+          if (data.from === app.myPeerId) return; // our own message coming back
+          addChatMessage(data.name, data.text, data.seatIdx);
+        }
+        else if (data.type === 'EMOJI') {
+          if (data.peerId === app.myPeerId) return;
+          spawnFloatingEmoji(data.emoji, data.peerId);
+        }
         else if (data.type === 'ROOM_CLOSED') {
-          clearGuestRoomSession(app.roomCode);
+          try { sessionStorage.removeItem(GUEST_ROOM_KEY); } catch (e) {}
           cleanupNetwork();
           app.game = null;
           app.mode = 'offline';
           showHomeCards();
           showToast('The host closed the room.', 'warn');
         }
-        else if (data.type === 'CHAT') {
-          addChatMessage(data.name, data.text, data.seatIdx);
-        }
-        else if (data.type === 'EMOJI') {
-          spawnFloatingEmoji(data.emoji, data.peerId);
-        }
       }
 
-      // Leave the room on purpose: tell the other side first so seats are freed at once
-      // and no auto-restore happens on the next page load.
-      function leaveRoomIntentionally() {
-        if (app.mode === 'online') {
-          if (app.isHost) {
-            broadcastToGuests({ type: 'ROOM_CLOSED' });
-          } else {
-            sendToHost({ type: 'LEAVE' });
-            clearGuestRoomSession(app.roomCode);
-          }
+      // -----------------------------------------------------------------------
+      // Leave / reconnect / cleanup
+      // -----------------------------------------------------------------------
+      function triggerManualReconnect(silent = false) {
+        if (app.mode !== 'online' || !app.roomCode) return;
+        if (!silent) showToast('Reconnecting to room...', 'info');
+        const code = app.roomCode;
+        const reconnectClients = () => relay.clients.forEach((c) => {
+          if (!c.connected) { try { c.reconnect(); } catch (e) {} }
+        });
+        if (app.isHost) {
+          if (!relay.topic) { openHostRelay(); return; }
+          reconnectClients();
+          updateConnectionUI('reconnecting', 'Reconnecting relays...');
+          relayWaitReady().then((ok) => {
+            if (app.roomCode !== code || !app.isHost) return;
+            if (ok) {
+              updateConnectionUI('live');
+              broadcastLobbySync();
+              if (app.game) broadcastToGuests({ type: 'STATE_SYNC', game: app.game });
+            } else {
+              updateConnectionUI('disconnected', 'No relay reachable');
+            }
+          });
+          return;
         }
-        // Give the data channel a moment to flush the goodbye message.
-        const pendingConns = [app.hostConn, ...app.guestConns.values()].filter(Boolean);
-        const peerToClose = app.peer;
-        app.hostConn = null;
-        app.guestConns.clear();
-        app.peer = null;
+        app.net.lastHostActivity = Date.now();
+        const afterReady = () => { if (!app.net.joinInFlight) startJoinHandshake(); };
+        if (!relay.topic) {
+          relayStart(code).then(() => relayWaitReady()).then((ok) => {
+            if (app.roomCode !== code || app.isHost) return;
+            if (ok) afterReady(); else updateConnectionUI('disconnected', 'No relay reachable');
+          });
+          return;
+        }
+        reconnectClients();
+        updateConnectionUI('reconnecting');
+        relayWaitReady().then((ok) => {
+          if (app.roomCode !== code || app.isHost) return;
+          if (ok) afterReady(); else updateConnectionUI('disconnected', 'No relay reachable');
+        });
+      }
+
+      function cleanupNetwork() {
+        finishJoinHandshake();
+        stopHeartbeat();
+        clearTimeout(app.net.persistTimer);
+        app.net.seatReservationTimers.forEach((timer) => clearTimeout(timer));
+        app.net.seatReservationTimers.clear();
+        app.net.guests = new Map();
+        app.net.hostId = null;
+        app.net.hostSlow = false;
+        leaveMediaCall(true);
+        clearTimeout(app.aiTimer);
+        relayStop();
+        app.net.status = 'idle';
+      }
+
+      // Leave on purpose: say goodbye first so seats are freed at once.
+      function leaveRoomIntentionally() {
+        try { sessionStorage.removeItem(GUEST_ROOM_KEY); sessionStorage.removeItem(HOST_ROOM_KEY); } catch (e) {}
+        const oldClients = relay.clients;
+        const topic = relay.topic;
+        const key = relay.key;
+        const goodbye = app.mode === 'online' && topic
+          ? { i: `${app.myPeerId}:bye-${Date.now()}`, f: app.myPeerId, t: app.isHost ? 'all' : 'host', d: { type: app.isHost ? 'ROOM_CLOSED' : 'LEAVE' } }
+          : null;
+        relay.clients = []; // keep the old sockets alive just long enough to send the goodbye
         cleanupNetwork();
-        setTimeout(() => {
-          pendingConns.forEach((c) => { try { c.close(); } catch (e) {} });
-          try { if (peerToClose && !peerToClose.destroyed) peerToClose.destroy(); } catch (e) {}
-        }, 250);
+        (async () => {
+          if (goodbye) {
+            try {
+              const payload = await relayEncode(goodbye, key);
+              oldClients.forEach((c) => { if (c.connected) { try { c.publish(topic, payload, { qos: 1 }); } catch (e) {} } });
+            } catch (e) {}
+          }
+          setTimeout(() => oldClients.forEach((c) => { try { c.end(false); } catch (e) {} }), 800);
+        })();
         app.game = null;
         app.mode = 'offline';
         app.isHost = false;
         app.roomSeats = [null, null, null, null];
-      }
-
-      function cleanupNetwork() {
-        app.net.isIntentionalClose = true;
-        app.net.roomReady = false;
-        clearTimeout(app.net.reconnectTimer);
-        clearTimeout(app.net.joinRetryTimer);
-        clearTimeout(app.net.joinTimeout);
-        clearTimeout(app.net.roomRegisterTimer);
-        app.net.roomRegisterTimer = null;
-        app.net.reconnectTimer = null;
-        app.net.joinRetryTimer = null;
-        app.net.joinTimeout = null;
-        app.net.reconnectAttempts = 0;
-        app.net.joinAttempt = 0;
-        stopHeartbeat();
-        app.net.seatReservationTimers.forEach((timer) => clearTimeout(timer));
-        app.net.seatReservationTimers.clear();
-
-        leaveMediaCall(true);
-        clearTimeout(app.aiTimer);
-        app.guestConns.forEach((c) => { try { c.close(); } catch (e) {} });
-        app.guestConns.clear();
-        if (app.hostConn) { try { app.hostConn.close(); } catch (e) {} app.hostConn = null; }
-        if (app.peer) { try { app.peer.destroy(); } catch (e) {} app.peer = null; }
-        app.myPeerId = null;
       }
 
       // =======================================================================
@@ -3799,82 +3824,337 @@
         });
       }
 
+      // ---------------------------------------------------------------------
+      // WebRTC video/voice. Call setup messages go through the same encrypted
+      // relay as the game, so there is no PeerJS server to fail. Each pair of
+      // players gets one RTCPeerConnection; the player with the smaller id
+      // starts it. Audio + video slots are created up front, so turning the
+      // camera on/off later is just replaceTrack() — no renegotiation.
+      // ---------------------------------------------------------------------
+      async function getIceServers() {
+        if (app.media.iceServers) return app.media.iceServers;
+        let servers = [...DEFAULT_ICE_SERVERS, ...CUSTOM_TURN_SERVERS];
+        if (METERED_TURN_CREDENTIALS_URL) {
+          try {
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const t = ctrl ? setTimeout(() => ctrl.abort(), 5000) : null;
+            const res = await fetch(METERED_TURN_CREDENTIALS_URL, ctrl ? { signal: ctrl.signal } : undefined);
+            if (t) clearTimeout(t);
+            const turn = await res.json();
+            if (Array.isArray(turn)) servers = [...servers, ...turn.filter((s) => s && s.urls)];
+          } catch (e) {
+            console.warn('[BoardArena] TURN credentials fetch failed; using STUN only.', e);
+          }
+        }
+        app.media.iceServers = servers;
+        return servers;
+      }
+
+      function sendRtc(toPeerId, payload) {
+        if (app.mode !== 'online' || !toPeerId) return;
+        relaySend(toPeerId, { type: 'RTC', ...payload });
+      }
+
+      function localTrack(kind) {
+        const s = app.media.localStream;
+        if (!s) return null;
+        const list = kind === 'audio' ? s.getAudioTracks() : s.getVideoTracks();
+        return list.find((t) => t.readyState === 'live') || null;
+      }
+
+      async function createPeerEntry(peerId, isCaller) {
+        const iceServers = await getIceServers();
+        // Another call may have created it while we awaited.
+        const existing = app.media.pcs.get(peerId);
+        if (existing) return existing;
+        if (!app.media.inCall) return null;
+
+        const pc = new RTCPeerConnection({ iceServers, iceCandidatePoolSize: 4 });
+        const entry = {
+          pc,
+          isCaller,
+          remoteStream: new MediaStream(),
+          pendingIce: [],
+          makingOffer: false,
+          watchdog: null,
+          restarts: 0
+        };
+        app.media.pcs.set(peerId, entry);
+        if (earlyIce.has(peerId)) {
+          entry.pendingIce.push(...earlyIce.get(peerId));
+          earlyIce.delete(peerId);
+        }
+
+        pc.onicecandidate = ({ candidate }) => {
+          if (candidate) sendRtc(peerId, { candidate: candidate.toJSON ? candidate.toJSON() : candidate });
+        };
+
+        pc.ontrack = (ev) => {
+          if (app.media.pcs.get(peerId) !== entry) return;
+          const track = ev.track;
+          if (!entry.remoteStream.getTracks().includes(track)) entry.remoteStream.addTrack(track);
+          app.media.remoteStreams.set(peerId, entry.remoteStream);
+          attachStreamToTile(peerId, entry.remoteStream, false);
+          if (track.kind === 'audio') startVoiceActivityDetector(peerId, entry.remoteStream);
+          if (app.view === 'game') applyMeetingLayout(app.media.layout);
+        };
+
+        pc.onnegotiationneeded = async () => {
+          if (!entry.isCaller) return; // only the caller makes offers (no glare)
+          try {
+            entry.makingOffer = true;
+            await pc.setLocalDescription(await pc.createOffer());
+            sendRtc(peerId, { desc: pc.localDescription.toJSON ? pc.localDescription.toJSON() : pc.localDescription });
+          } catch (e) {
+            console.warn('[BoardArena] offer failed', e);
+          } finally {
+            entry.makingOffer = false;
+          }
+        };
+
+        pc.onconnectionstatechange = () => {
+          if (app.media.pcs.get(peerId) !== entry) return;
+          const st = pc.connectionState;
+          if (st === 'connected') {
+            clearTimeout(entry.watchdog);
+            entry.restarts = 0;
+          } else if (st === 'failed') {
+            // Network changed or path broke: the caller tries an ICE restart, then a fresh call.
+            if (entry.isCaller) {
+              if (entry.restarts < 2 && typeof pc.restartIce === 'function') {
+                entry.restarts += 1;
+                try { pc.restartIce(); } catch (e) {}
+                armCallWatchdog(peerId, entry);
+              } else {
+                recreateCall(peerId);
+              }
+            }
+          }
+        };
+
+        if (isCaller) {
+          const audio = localTrack('audio');
+          const video = localTrack('video');
+          const streams = app.media.localStream ? [app.media.localStream] : [];
+          pc.addTransceiver(audio || 'audio', { direction: 'sendrecv', streams });
+          pc.addTransceiver(video || 'video', { direction: 'sendrecv', streams });
+          armCallWatchdog(peerId, entry);
+        }
+        return entry;
+      }
+
+      function armCallWatchdog(peerId, entry) {
+        clearTimeout(entry.watchdog);
+        entry.watchdog = setTimeout(() => {
+          if (app.media.pcs.get(peerId) !== entry) return;
+          if (entry.pc.connectionState !== 'connected' && entry.isCaller) recreateCall(peerId);
+        }, 25000);
+      }
+
+      function recreateCall(peerId) {
+        const seat = app.roomSeats.find((s) => s && s.peerId === peerId);
+        closePeerMedia(peerId, false);
+        if (app.media.inCall && seat && seat.inCall) {
+          setTimeout(() => startCallTo(peerId), 800);
+        }
+      }
+
+      function startCallTo(peerId) {
+        if (!app.media.inCall || !app.media.localStream || !peerId || peerId === app.myPeerId) return;
+        if (app.media.pcs.has(peerId)) return;
+        createPeerEntry(peerId, true).catch((e) => console.warn('[BoardArena] call start failed', e));
+      }
+
+      // Make the set of open calls match "who is in the call" from the seat list.
+      function syncCallsWithSeats() {
+        const inCallPeers = new Set();
+        app.roomSeats.forEach((s) => {
+          if (s && s.inCall && s.peerId && s.peerId !== app.myPeerId && s.type === 'human') inCallPeers.add(s.peerId);
+        });
+        Array.from(app.media.pcs.keys()).forEach((pid) => {
+          if (!inCallPeers.has(pid) || !app.media.inCall) closePeerMedia(pid);
+        });
+        Array.from(app.media.remoteStreams.keys()).forEach((pid) => {
+          if (!inCallPeers.has(pid)) closePeerMedia(pid);
+        });
+        if (!app.media.inCall) return;
+        inCallPeers.forEach((pid) => {
+          // One deterministic caller per pair; the other side answers.
+          if (String(app.myPeerId) < String(pid)) startCallTo(pid);
+        });
+      }
+
+      // Signals for one peer are handled strictly one after another
+      // (an ICE candidate must never overtake the offer it belongs to).
+      const rtcChains = new Map();
+      const earlyIce = new Map();
+      function handleRtcSignal(fromId, data) {
+        const prev = rtcChains.get(fromId) || Promise.resolve();
+        const next = prev.then(() => processRtcSignal(fromId, data)).catch((e) => console.warn('[BoardArena] rtc', e));
+        rtcChains.set(fromId, next);
+      }
+
+      async function processRtcSignal(fromId, data) {
+        if (data.bye) { closePeerMedia(fromId); earlyIce.delete(fromId); return; }
+        if (!app.media.inCall || !app.media.localStream) return;
+        let entry = app.media.pcs.get(fromId);
+
+        if (data.desc) {
+          const desc = data.desc;
+          if (desc.type === 'offer') {
+            if (entry && entry.isCaller) {
+              // Both sides started (rare): the smaller id stays the caller.
+              if (String(app.myPeerId) < String(fromId)) return;
+              closePeerMedia(fromId, false);
+              entry = null;
+            }
+            if (entry && entry.pc.signalingState !== 'stable' && entry.pc.signalingState !== 'have-remote-offer') {
+              closePeerMedia(fromId, false);
+              entry = null;
+            }
+            if (!entry) entry = await createPeerEntry(fromId, false);
+            if (!entry) return;
+            const pc = entry.pc;
+            try {
+              await pc.setRemoteDescription(desc);
+              // Fill the caller's audio/video slots with our tracks and allow sending.
+              const streams = app.media.localStream ? [app.media.localStream] : [];
+              pc.getTransceivers().forEach((tr) => {
+                const kind = tr.receiver && tr.receiver.track && tr.receiver.track.kind;
+                if (!kind) return;
+                try { tr.direction = 'sendrecv'; } catch (e) {}
+                try { if (tr.sender.setStreams) tr.sender.setStreams(...streams); } catch (e) {}
+                tr.sender.replaceTrack(localTrack(kind)).catch(() => {});
+              });
+              await pc.setLocalDescription(await pc.createAnswer());
+              sendRtc(fromId, { desc: pc.localDescription.toJSON ? pc.localDescription.toJSON() : pc.localDescription });
+              await flushPendingIce(entry);
+            } catch (e) {
+              console.warn('[BoardArena] answering call failed', e);
+            }
+          } else if (desc.type === 'answer') {
+            if (!entry || entry.pc.signalingState !== 'have-local-offer') return;
+            try {
+              await entry.pc.setRemoteDescription(desc);
+              await flushPendingIce(entry);
+            } catch (e) {
+              console.warn('[BoardArena] applying answer failed', e);
+            }
+          }
+          return;
+        }
+
+        if (data.candidate) {
+          if (!entry) {
+            // Arrived through a faster relay before the offer: keep it for a moment.
+            const list = earlyIce.get(fromId) || [];
+            list.push(data.candidate);
+            earlyIce.set(fromId, list.slice(-50));
+            return;
+          }
+          if (!entry.pc.remoteDescription) {
+            entry.pendingIce.push(data.candidate); // can arrive before the offer/answer
+            return;
+          }
+          try { await entry.pc.addIceCandidate(data.candidate); } catch (e) {}
+        }
+      }
+
+      async function flushPendingIce(entry) {
+        const list = entry.pendingIce.splice(0);
+        for (const c of list) {
+          try { await entry.pc.addIceCandidate(c); } catch (e) {}
+        }
+      }
+
+      function closePeerMedia(peerId, removeTile = true) {
+        const entry = app.media.pcs.get(peerId);
+        if (entry) {
+          app.media.pcs.delete(peerId);
+          clearTimeout(entry.watchdog);
+          try { entry.pc.ontrack = null; entry.pc.onicecandidate = null; entry.pc.onconnectionstatechange = null; entry.pc.onnegotiationneeded = null; } catch (e) {}
+          try { entry.pc.close(); } catch (e) {}
+        }
+        if (!removeTile) return;
+        app.media.remoteStreams.delete(peerId);
+        const vad = app.media.analysers.get(peerId);
+        if (vad && vad.source) { try { vad.source.disconnect(); } catch (e) {} }
+        app.media.analysers.delete(peerId);
+        app.media.speakingMap.delete(peerId);
+        const tile = document.querySelector(`#shared-video-grid .video-tile[data-peer-id="${CSS.escape(peerId)}"]`);
+        if (tile) tile.remove();
+        renderEmptyVideoPlaceholderIfNeeded();
+        refreshVideoTilesMeta();
+        if (app.view === 'game') applyMeetingLayout(app.media.layout);
+      }
+
+      // Kept for older call sites.
+      function removeRemotePeerMedia(peerId) { closePeerMedia(peerId); }
+
       async function toggleJoinMediaCall() {
         if (app.media.inCall) {
           leaveMediaCall(false);
           return;
         }
-        if (!app.peer || app.peer.destroyed) {
-          showToast('Waiting for room connection before joining call...', 'warn');
+        if (app.media.joining) return;
+        if (app.mode !== 'online' || !relay.topic) {
+          showToast('Wait until the room is connected, then join the call.', 'warn');
           return;
         }
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          showToast('Camera/Mic requires HTTPS (like GitHub Pages) or localhost.', 'error');
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof RTCPeerConnection === 'undefined') {
+          showToast('Camera/Mic needs HTTPS (like GitHub Pages) or localhost, in a modern browser.', 'error');
           return;
         }
-
+        app.media.joining = true;
         let stream = null;
         let hasVideo = false;
         try {
-          // Long timeout: the browser permission prompt may still be open.
-          stream = await getUserMediaSafe({
-            video: SAFE_VIDEO_CONSTRAINTS,
-            audio: SAFE_AUDIO_CONSTRAINTS
-          }, 45000);
+          // Long timeout: the browser's permission prompt may still be open.
+          stream = await getUserMediaSafe({ video: SAFE_VIDEO_CONSTRAINTS, audio: SAFE_AUDIO_CONSTRAINTS }, 45000);
           hasVideo = stream.getVideoTracks().length > 0;
         } catch (camErr) {
-          console.warn('[BoardArena] Camera acquisition failed; trying microphone-only:', camErr);
+          console.warn('[BoardArena] Camera failed; trying microphone only:', camErr);
           try {
-            stream = await getUserMediaSafe({
-              video: false,
-              audio: SAFE_AUDIO_CONSTRAINTS
-            }, 30000);
-            hasVideo = false;
-            showToast('Camera unavailable or timed out — joined with Voice only.', 'warn');
+            stream = await getUserMediaSafe({ video: false, audio: SAFE_AUDIO_CONSTRAINTS }, 30000);
+            showToast('Camera unavailable — joined with voice only.', 'warn');
           } catch (micErr) {
-            console.error('[BoardArena] Microphone acquisition failed:', micErr);
-            showToast('Microphone unavailable. Check permission, HTTPS and whether another app is using it.', 'error');
+            console.error('[BoardArena] Microphone failed:', micErr);
+            app.media.joining = false;
+            showToast('Microphone unavailable. Allow mic permission, and close other apps using it.', 'error');
             return;
           }
         }
+        app.media.joining = false;
+        if (app.mode !== 'online') { stream.getTracks().forEach((t) => t.stop()); return; }
 
         app.media.localStream = stream;
         app.media.inCall = true;
         app.media.muted = false;
         app.media.camOn = hasVideo;
+        getIceServers(); // warm up TURN credentials
 
         attachStreamToTile(app.myPeerId, stream, true);
         startVoiceActivityDetector(app.myPeerId, stream);
         broadcastMyMediaState();
         updateMediaControlsUI();
-
-        app.roomSeats.forEach((s) => {
-          if (s && s.inCall && s.peerId && s.peerId !== app.myPeerId) {
-            ensureCallToPeer(s.peerId);
-          }
-        });
+        if (app.view === 'game') applyMeetingLayout(app.media.layout);
+        syncCallsWithSeats();
       }
 
       async function toggleCam() {
         if (!app.media.inCall || !app.media.localStream) return;
 
-        // Turning Camera OFF: fully stop hardware video track & clear GPU buffers
         if (app.media.camOn) {
-          const oldTracks = app.media.localStream.getVideoTracks();
-          oldTracks.forEach((t) => {
+          app.media.localStream.getVideoTracks().forEach((t) => {
             try { t.stop(); } catch (e) {}
             try { app.media.localStream.removeTrack(t); } catch (e) {}
           });
-
-          app.media.calls.forEach((call) => {
-            try {
-              const pc = call.peerConnection;
-              if (!pc) return;
-              const vSender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
-              if (vSender) vSender.replaceTrack(null).catch(() => {});
-            } catch (e) {}
+          app.media.pcs.forEach(({ pc }) => {
+            pc.getTransceivers().forEach((tr) => {
+              const kind = tr.receiver && tr.receiver.track && tr.receiver.track.kind;
+              if (kind === 'video') tr.sender.replaceTrack(null).catch(() => {});
+            });
           });
-
           app.media.camOn = false;
           broadcastMyMediaState();
           updateMediaControlsUI();
@@ -3882,130 +4162,88 @@
           return;
         }
 
-        // Turning Camera ON: re-acquire with lightweight 320x240@15fps laptop-safe constraints
         try {
-          if (!app.media.inCall || !app.media.localStream) return;
           const camStream = await getUserMediaSafe({ video: SAFE_VIDEO_CONSTRAINTS, audio: false }, 30000);
-          if (!app.media.inCall || !app.media.localStream) { camStream.getTracks().forEach((t) => t.stop()); return; }
           const newTrack = camStream.getVideoTracks()[0];
-          if (!newTrack) {
-            showToast('No camera detected — staying in Voice-only mode.', 'warn');
-            return;
-          }
-
-          // Remove any stale stopped video tracks before adding the fresh one
+          if (!app.media.inCall || !app.media.localStream) { camStream.getTracks().forEach((t) => t.stop()); return; }
+          if (!newTrack) { showToast('No camera detected — staying voice only.', 'warn'); return; }
           app.media.localStream.getVideoTracks().forEach((t) => {
             try { t.stop(); } catch (e) {}
             try { app.media.localStream.removeTrack(t); } catch (e) {}
           });
           app.media.localStream.addTrack(newTrack);
-
-          // Update local video element cleanly
           const localVideo = document.querySelector('#shared-video-grid .video-tile[data-is-local="true"] video');
           if (localVideo) {
             localVideo.srcObject = app.media.localStream;
             localVideo.play().catch(() => {});
           }
-
-          // Replace video track on active peer connections (or re-call if peer started audio-only)
-          const peersToRecall = [];
-          app.media.calls.forEach((call, peerId) => {
-            try {
-              const pc = call.peerConnection;
-              if (!pc) { peersToRecall.push(peerId); return; }
-              const tr = pc.getTransceivers
-                ? pc.getTransceivers().find((t) => t.receiver && t.receiver.track && t.receiver.track.kind === 'video')
-                : null;
-              const canSend = tr && tr.sender && (tr.currentDirection === 'sendrecv' || tr.currentDirection === 'sendonly');
-              if (canSend) {
-                tr.sender.replaceTrack(newTrack).catch(() => {});
-              } else {
-                // Call was negotiated audio-only (or receive-only): renegotiate with a fresh call.
-                peersToRecall.push(peerId);
-              }
-            } catch (e) {
-              peersToRecall.push(peerId);
-            }
+          // The video slot already exists in every call, so this needs no renegotiation.
+          app.media.pcs.forEach(({ pc }) => {
+            pc.getTransceivers().forEach((tr) => {
+              const kind = tr.receiver && tr.receiver.track && tr.receiver.track.kind;
+              if (kind === 'video') tr.sender.replaceTrack(newTrack).catch(() => {});
+            });
           });
-
-          peersToRecall.forEach((peerId) => {
-            const oldCall = app.media.calls.get(peerId);
-            app.media.calls.delete(peerId);
-            if (oldCall) { try { oldCall.close(); } catch (e) {} }
-            ensureCallToPeer(peerId, true);
-          });
-
           app.media.camOn = true;
           broadcastMyMediaState();
           updateMediaControlsUI();
           refreshVideoTilesMeta();
         } catch (err) {
-          showToast('Could not start camera — staying in Voice-only mode.', 'warn');
+          showToast('Could not start camera — staying voice only.', 'warn');
         }
       }
 
-      function ensureCallToPeer(targetPeerId, force = false) {
-        if (!app.media.inCall || !app.media.localStream || !app.peer || app.peer.destroyed) return;
-        if (!targetPeerId || targetPeerId === app.myPeerId || app.media.calls.has(targetPeerId)) return;
-        // One deterministic caller per pair prevents crossed/duplicate WebRTC calls.
-        // `force` is used when WE must renegotiate (e.g. turning the camera on in an audio-only call).
-        if (!force && app.myPeerId && String(app.myPeerId).localeCompare(String(targetPeerId)) > 0) return;
-        try {
-          const call = app.peer.call(targetPeerId, app.media.localStream);
-          if (call) bindMediaCallEvents(call);
-        } catch (e) {}
+      function broadcastMyMediaState() {
+        const state = { type: 'MEDIA_STATE', inCall: !!app.media.inCall, muted: !!app.media.muted, camOn: !!app.media.camOn };
+        const mySeat = app.roomSeats[app.mySeat];
+        if (mySeat && mySeat.peerId === app.myPeerId) {
+          mySeat.inCall = state.inCall;
+          mySeat.muted = state.muted;
+          mySeat.camOn = state.camOn;
+        }
+        if (app.mode === 'online') {
+          if (app.isHost) { broadcastLobbySync(); renderLobbySeats(); }
+          else sendToHost(state);
+        }
+        refreshVideoTilesMeta();
       }
 
-      function handleIncomingMediaCall(call) {
-        if (!app.media.inCall || !app.media.localStream) {
-          try { call.close(); } catch (e) {}
-          return;
-        }
-        // The other side renegotiated (e.g. turned their camera on): replace the old call.
-        const previous = app.media.calls.get(call.peer);
-        if (previous && previous !== call) {
-          app.media.calls.delete(call.peer);
-          try { previous.close(); } catch (e) {}
-        }
-        try {
-          call.answer(app.media.localStream);
-          bindMediaCallEvents(call);
-        } catch (e) {}
-      }
+      function leaveMediaCall(silent = false) {
+        const wasInCall = app.media.inCall;
+        app.media.inCall = false;
+        app.media.muted = false;
+        app.media.camOn = false;
+        app.media.deafened = false;
 
-      function bindMediaCallEvents(call) {
-        const peerId = call.peer;
-        app.media.calls.set(peerId, call);
-
-        call.on('stream', (remoteStream) => {
-          app.media.remoteStreams.set(peerId, remoteStream);
-          attachStreamToTile(peerId, remoteStream, false);
-          startVoiceActivityDetector(peerId, remoteStream);
-          if (app.view === 'game') applyMeetingLayout(app.media.layout);
+        Array.from(app.media.pcs.keys()).forEach((pid) => {
+          if (wasInCall && !silent) sendRtc(pid, { bye: true });
+          closePeerMedia(pid, false);
         });
+        app.media.pcs.clear();
+        rtcChains.clear();
+        earlyIce.clear();
 
-        // Only tear down if this is still the active call; a late 'close' from a
-        // replaced call must not delete the new one.
-        call.on('close', () => { if (app.media.calls.get(peerId) === call) removeRemotePeerMedia(peerId); });
-        call.on('error', () => { if (app.media.calls.get(peerId) === call) removeRemotePeerMedia(peerId); });
-      }
-
-      function removeRemotePeerMedia(peerId) {
-        const existing = app.media.calls.get(peerId);
-        if (existing) {
-          app.media.calls.delete(peerId);
-          try { existing.close(); } catch (e) {}
+        if (app.media.localStream) {
+          app.media.localStream.getTracks().forEach((track) => { try { track.stop(); } catch (e) {} });
+          app.media.localStream = null;
         }
-        app.media.remoteStreams.delete(peerId);
-        const vad = app.media.analysers.get(peerId);
-        if (vad && vad.source) { try { vad.source.disconnect(); } catch (e) {} }
-        app.media.analysers.delete(peerId);
-        app.media.speakingMap.delete(peerId);
-
-        const tile = document.querySelector(`#shared-video-grid .video-tile[data-peer-id="${CSS.escape(peerId)}"]`);
-        if (tile) tile.remove();
+        app.media.remoteStreams.clear();
+        app.media.analysers.forEach((entry) => { try { if (entry.source) entry.source.disconnect(); } catch (e) {} });
+        app.media.analysers.clear();
+        app.media.speakingMap.clear();
+        if (app.media.vadRaf) cancelAnimationFrame(app.media.vadRaf);
+        app.media.vadRaf = null;
+        document.querySelectorAll('#shared-video-grid .video-tile').forEach((tile) => tile.remove());
         renderEmptyVideoPlaceholderIfNeeded();
+
+        if (wasInCall && !silent) {
+          broadcastMyMediaState();
+        } else {
+          const seat = app.roomSeats[app.mySeat];
+          if (seat && seat.peerId === app.myPeerId) { seat.inCall = false; seat.muted = false; seat.camOn = false; }
+        }
         updateMediaControlsUI();
+        refreshVideoTilesMeta();
         if (app.view === 'game') applyMeetingLayout(app.media.layout);
       }
 
@@ -4125,30 +4363,6 @@
         });
       }
 
-      function broadcastMyMediaState() {
-        const state = {
-          type: 'MEDIA_STATE',
-          inCall: !!app.media.inCall,
-          muted: !!app.media.muted,
-          camOn: !!app.media.camOn
-        };
-        const mySeat = app.roomSeats[app.mySeat];
-        if (mySeat) {
-          mySeat.inCall = state.inCall;
-          mySeat.muted = state.muted;
-          mySeat.camOn = state.camOn;
-          mySeat.peerId = app.myPeerId || mySeat.peerId;
-        }
-        if (app.mode === 'online') {
-          if (app.isHost) {
-            broadcastLobbySync();
-          } else {
-            sendToHost(state);
-          }
-        }
-        refreshVideoTilesMeta();
-      }
-
       function toggleMic() {
         if (!app.media.inCall || !app.media.localStream) return;
         app.media.muted = !app.media.muted;
@@ -4166,43 +4380,6 @@
           video.muted = app.media.deafened;
         });
         updateMediaControlsUI();
-      }
-
-      function leaveMediaCall(silent = false) {
-        const wasInCall = app.media.inCall;
-        app.media.inCall = false;
-        app.media.muted = false;
-        app.media.camOn = false;
-        app.media.deafened = false;
-
-        // Clear references before closing calls; close events can fire synchronously.
-        const calls = Array.from(app.media.calls.values());
-        app.media.calls.clear();
-        calls.forEach((call) => { try { call.close(); } catch (e) {} });
-
-        if (app.media.localStream) {
-          app.media.localStream.getTracks().forEach((track) => { try { track.stop(); } catch (e) {} });
-          app.media.localStream = null;
-        }
-        app.media.remoteStreams.clear();
-        app.media.analysers.forEach((entry) => {
-          try { if (entry.source) entry.source.disconnect(); } catch (e) {}
-        });
-        app.media.analysers.clear();
-        app.media.speakingMap.clear();
-        if (app.media.vadRaf) cancelAnimationFrame(app.media.vadRaf);
-        app.media.vadRaf = null;
-        document.querySelectorAll('#shared-video-grid .video-tile').forEach((tile) => tile.remove());
-        renderEmptyVideoPlaceholderIfNeeded();
-
-        if (wasInCall && !silent) broadcastMyMediaState();
-        else {
-          const seat = app.roomSeats[app.mySeat];
-          if (seat) { seat.inCall = false; seat.muted = false; seat.camOn = false; }
-        }
-        updateMediaControlsUI();
-        refreshVideoTilesMeta();
-        if (app.view === 'game') applyMeetingLayout(app.media.layout);
       }
 
       function updateMediaControlsUI() {
@@ -4318,15 +4495,7 @@
         on('player-name-input', 'change', savePlayerName);
         on('btn-create-room', 'click', createOnlineRoom);
         on('btn-join-room', 'click', () => joinOnlineRoom($('join-code-input')?.value));
-        // Host refreshing/closing the tab ends the room (host state is not persisted),
-        // so tell guests instead of leaving them retrying forever. Guests send nothing,
-        // which keeps their seat reserved so a refresh can restore it.
-        window.addEventListener('pagehide', () => {
-          if (app.mode === 'online' && app.isHost && !app.net.isIntentionalClose) {
-            broadcastToGuests({ type: 'ROOM_CLOSED' });
-          }
-        });
-        on('btn-retry-join', 'click', () => joinOnlineRoom(app.net.lastJoinCode || $('join-code-input')?.value));
+        on('btn-retry-join', 'click', () => joinOnlineRoom(app.roomCode || $('join-code-input')?.value));
         on('join-code-input', 'keydown', (e) => {
           if (e.key === 'Enter') joinOnlineRoom(e.target.value);
         });
@@ -4464,77 +4633,75 @@
           }
         });
 
-        // Auto-reconnect on mobile tab switch & network recovery
+        // Phone came back from background / network came back: nudge the relays.
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible' && app.mode === 'online' && !app.net.isIntentionalClose) {
-            if (app.isHost) {
-              if (!app.peer || app.peer.destroyed || app.peer.disconnected) triggerManualReconnect(true);
-            } else if (app.view === 'lobby' || app.view === 'game') {
-              if (!app.peer || app.peer.destroyed || app.peer.disconnected || !app.hostConn || !app.hostConn.open) {
-                triggerManualReconnect(true);
-              }
-            }
+          if (document.visibilityState !== 'visible' || app.mode !== 'online') return;
+          const anyDown = relay.clients.some((c) => !c.connected);
+          relay.clients.forEach((c) => { if (!c.connected) { try { c.reconnect(); } catch (e) {} } });
+          if (!app.isHost && (app.view === 'lobby' || app.view === 'game')) {
+            // Ask the host for anything we missed while asleep.
+            sendToHost({ type: 'PING', rev: app.game ? app.game.rev : 0, gid: app.game ? app.game.gid : null, lrev: app.net.lobbyRev });
+          } else if (app.isHost && anyDown) {
+            setTimeout(() => {
+              broadcastLobbySync();
+              if (app.game) broadcastToGuests({ type: 'STATE_SYNC', game: app.game });
+            }, 1500);
           }
         });
 
         window.addEventListener('online', () => {
-          if (app.mode === 'online' && !app.net.isIntentionalClose) {
+          if (app.mode === 'online') {
             showToast('Back online — reconnecting room...', 'info');
             triggerManualReconnect(true);
           }
         });
 
         window.addEventListener('offline', () => {
-          if (app.mode === 'online' && !app.net.isIntentionalClose) {
+          if (app.mode === 'online') {
             updateConnectionUI('disconnected', 'Offline');
             showToast('Internet connection lost.', 'warn');
           }
         });
 
-        // Auto-fill ?room=CODE invite URL
-        let inviteClean = '';
+        // 1) Host refreshed the tab: bring the same room back.
+        let restored = false;
         try {
-          const params = new URLSearchParams(window.location.search);
-          const inviteCode = params.get('room');
-          if (inviteCode) {
-            inviteClean = inviteCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-            const joinInp = $('join-code-input');
-            if (joinInp && inviteClean) {
-              joinInp.value = inviteClean;
-              showToast(`Invite code ${inviteClean} loaded — click Join Room!`, 'info');
-            }
+          const savedHost = JSON.parse(sessionStorage.getItem(HOST_ROOM_KEY) || 'null');
+          if (savedHost && savedHost.code && Date.now() - (savedHost.savedAt || 0) < ROOM_RESTORE_MAX_AGE_MS && relayLibraryLoaded()) {
+            restored = true;
+            restoreHostRoom(savedHost);
+          } else if (savedHost) {
+            sessionStorage.removeItem(HOST_ROOM_KEY);
           }
         } catch (e) {}
 
-        // Restore a guest seat after refresh; the host tab must remain open.
+        // 2) Invite link (?room=CODE) — join automatically.
+        let inviteClean = '';
         try {
-          const keys = Object.keys(localStorage).filter((key) => key.startsWith('board_arena_room_session_v1_'));
-          const all = keys.map((key) => { try { return { key, item: JSON.parse(localStorage.getItem(key)) }; } catch (e) { return { key, item: null }; } });
-          // Drop broken or expired records so they never trigger a surprise rejoin later.
-          all.forEach(({ key, item }) => {
-            if (!item || !item.savedAt || Date.now() - item.savedAt > ROOM_SESSION_MAX_AGE_MS) {
-              try { localStorage.removeItem(key); } catch (e) {}
-            }
-          });
-          const saved = all.map(({ item }) => item)
-            .filter((item) => item && item.sessionId === app.mySessionId && item.code && item.token
-              && Date.now() - (item.savedAt || 0) <= ROOM_SESSION_MAX_AGE_MS
-              && (!inviteClean || inviteClean === item.code))
-            .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
-          if (saved) {
-            app.roomCode = saved.code;
-            app.net.lastJoinCode = saved.code;
-            app.net.rejoinToken = saved.token;
-            app.mySeat = Number.isInteger(saved.seatIdx) ? saved.seatIdx : 0;
-            app.mode = 'online';
-            app.isHost = false;
-            app.net.isIntentionalClose = false;
+          const params = new URLSearchParams(window.location.search);
+          inviteClean = String(params.get('room') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (inviteClean) {
             const joinInp = $('join-code-input');
-            if (joinInp) joinInp.value = saved.code;
-            showToast(`Restoring your seat in room ${saved.code}...`, 'info');
-            setTimeout(() => attemptGuestJoin(saved.code, true), 350);
+            if (joinInp) joinInp.value = inviteClean;
           }
         } catch (e) {}
+
+        // 3) Guest refreshed the tab: rejoin the same room (same player id → same seat).
+        let guestCode = '';
+        try {
+          const savedGuest = JSON.parse(sessionStorage.getItem(GUEST_ROOM_KEY) || 'null');
+          if (savedGuest && savedGuest.code && Date.now() - (savedGuest.savedAt || 0) < ROOM_RESTORE_MAX_AGE_MS) guestCode = savedGuest.code;
+        } catch (e) {}
+
+        if (!restored) {
+          const autoCode = guestCode || inviteClean;
+          if (autoCode && autoCode.length === 5) {
+            showToast(guestCode ? `Rejoining room ${autoCode}...` : `Joining room ${autoCode} from your invite link...`, 'info');
+            // Clean the URL so a later refresh does not re-trigger the invite.
+            try { if (inviteClean) window.history.replaceState(null, '', window.location.pathname); } catch (e) {}
+            setTimeout(() => joinOnlineRoom(autoCode), 400);
+          }
+        }
       }
 
       if (document.readyState === 'loading') {
