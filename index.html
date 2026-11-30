@@ -857,6 +857,14 @@
             🎲 ROLL DICE
           </button>
 
+          <!-- Shown to the host only while it is a disconnected player's turn -->
+          <div id="waiting-player-box" class="hidden w-full mt-3 p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-left">
+            <div id="waiting-player-text" class="text-xs font-semibold text-amber-200">Waiting for player to reconnect...</div>
+            <button id="btn-bot-takeover" type="button" class="hidden mt-2 w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold text-slate-200 cursor-pointer">
+              🤖 They're not coming back — let a bot play for them
+            </button>
+          </div>
+
           <div id="rankings-strip" class="hidden w-full mt-3 pt-3 border-t border-slate-700/60 flex items-center justify-center gap-2 flex-wrap text-xs"></div>
         </div>
 
@@ -899,7 +907,7 @@
   <div id="modal-victory" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="glass rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border border-amber-400/30 shadow-2xl">
       <div class="text-5xl mb-3">🏆</div>
-      <h2 class="font-display text-3xl font-extrabold text-white">Match Complete!</h2>
+      <h2 id="victory-title" class="font-display text-3xl font-extrabold text-white">Match Complete!</h2>
       <p id="victory-subtitle" class="text-slate-300 text-sm mt-1 mb-5">Congratulations to the winners!</p>
       <div id="victory-podium" class="space-y-2.5 mb-6 text-left"></div>
       <div class="flex flex-col sm:flex-row gap-2.5">
@@ -1755,6 +1763,7 @@
           name: cfg ? cfg.name : COLORS[idx].name,
           type: cfg ? cfg.type : 'bot',
           peerId: cfg ? (cfg.peerId || null) : null,
+          disconnected: !!(cfg && cfg.disconnected),
           tokens: [-1, -1, -1, -1],
           pos: 0,
           finished: false
@@ -2402,11 +2411,11 @@
                   </div>
                   <div class="text-[10px] text-slate-400 flex items-center gap-1.5">
                     <span>${seat.type === 'bot' ? '🤖 AI Bot' : '👤 Human'}</span>
-                    ${seat.disconnected ? '<span class="text-amber-300">• Reconnecting (60s)</span>' : (seat.inCall ? '<span class="text-emerald-400">• 📹 In Call</span>' : '')}
+                    ${seat.disconnected ? '<span class="text-amber-300">• 📡 Reconnecting...</span>' : (seat.inCall ? '<span class="text-emerald-400">• 📹 In Call</span>' : '')}
                   </div>
                 </div>
               </div>
-              ${app.isHost && seat.type === 'bot' ? `<button type="button" data-remove-bot="${idx}" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-[10px] font-bold text-red-300 cursor-pointer">Remove</button>` : ''}
+              ${app.isHost && (seat.type === 'bot' || seat.disconnected) ? `<button type="button" data-remove-bot="${idx}" class="px-2 py-1 rounded-lg bg-red-500/20 hover:bg-red-500/35 text-[10px] font-bold text-red-300 cursor-pointer">Remove</button>` : ''}
             `;
           } else {
             card.className = 'p-3 rounded-xl border border-dashed border-slate-700/80 bg-slate-950/40 flex items-center justify-between gap-2';
@@ -2440,7 +2449,7 @@
           btn.addEventListener('click', () => {
             if (!app.isHost) return;
             const idx = Number(btn.dataset.removeBot);
-            if (app.roomSeats[idx] && app.roomSeats[idx].type === 'bot') {
+            if (app.roomSeats[idx] && (app.roomSeats[idx].type === 'bot' || app.roomSeats[idx].disconnected)) {
               app.roomSeats[idx] = null;
               renderLobbySeats();
               broadcastLobbySync();
@@ -2500,6 +2509,8 @@
           const isMe = app.mode === 'online' && i === app.mySeat;
           const progressText = rankIdx !== -1
             ? `🏆 #${rankIdx + 1} Finished`
+            : p.disconnected
+              ? '📡 Reconnecting...'
             : isSnl
               ? `${p.type === 'bot' ? '🤖 Bot' : '👤 Player'} • Sq ${p.pos}/${SNL_MAX}`
               : `${p.type === 'bot' ? '🤖 Bot' : '👤 Player'} • ${p.tokens.filter((t) => t === 56).length}/4 Home`;
@@ -2521,7 +2532,9 @@
 
         const banner = $('turn-banner');
         if (banner) {
-          banner.textContent = app.game.lastMessage || `${currPlayer.name}'s Turn`;
+          banner.textContent = (currPlayer && currPlayer.disconnected && app.game.phase !== 'OVER')
+            ? `⏳ Waiting for ${currPlayer.name} to reconnect...`
+            : (app.game.lastMessage || `${currPlayer.name}'s Turn`);
           banner.style.borderColor = currColor.hex;
         }
 
@@ -2548,6 +2561,16 @@
               ? 'Waiting for dice roll...'
               : app.game.phase === 'ROLLING' ? 'Rolling dice...'
               : app.game.phase === 'MOVE' ? 'Choosing a token...' : 'Moving token...';
+          }
+        }
+
+        const waitBox = $('waiting-player-box');
+        if (waitBox) {
+          const waiting = app.mode === 'online' && currPlayer && currPlayer.disconnected && app.game.phase !== 'OVER';
+          waitBox.classList.toggle('hidden', !waiting);
+          if (waiting) {
+            $('waiting-player-text').textContent = `⏳ ${currPlayer.name} lost connection. The game is paused until they come back.`;
+            $('btn-bot-takeover').classList.toggle('hidden', !app.isHost);
           }
         }
 
@@ -2586,12 +2609,21 @@
         }).join('');
 
         const gameLabel = app.game.gameType === 'snl' ? 'Hard Snakes & Ladders' : 'Classic Ludo';
-        $('victory-subtitle').textContent = `${app.game.players[app.game.rankings[0]].name} won ${gameLabel}!`;
+        const ended = !!app.game.endedReason;
+        const winner = app.game.players[app.game.rankings[0]];
+        $('victory-title').textContent = ended ? 'Match Ended' : 'Match Complete!';
+        $('victory-subtitle').textContent = ended
+          ? `${app.game.endedReason} The match is over for everyone.`
+          : `${winner ? winner.name : 'Someone'} won ${gameLabel}!`;
+        if (ended && !app.game.rankings.length) {
+          podium.innerHTML = '<div class="text-center text-xs text-slate-400 py-2">No winner — the match was stopped.</div>';
+        }
 
         const playAgainBtn = $('btn-play-again');
         const lobbyBtn = $('btn-victory-lobby');
-        if (playAgainBtn) playAgainBtn.classList.toggle('hidden', app.mode === 'online' && !app.isHost);
-        if (lobbyBtn) lobbyBtn.classList.toggle('hidden', !(app.mode === 'online' && app.isHost));
+        const roomStillOpen = app.mode === 'online';
+        if (playAgainBtn) playAgainBtn.classList.toggle('hidden', (roomStillOpen && !app.isHost) || (ended && !roomStillOpen));
+        if (lobbyBtn) lobbyBtn.classList.toggle('hidden', !(roomStillOpen && app.isHost));
         $('modal-victory').classList.remove('hidden');
       }
 
@@ -2751,19 +2783,9 @@
         }
         // A seat still reserved for a disconnected guest starts as a bot (so the match
         // never waits forever on an empty seat); the guest takes it back on REJOIN.
-        app.roomSeats.forEach((s) => {
-          if (s && s.disconnected && s.type === 'human') {
-            s.humanName = s.name;
-            s.type = 'bot';
-            s.name = `${s.name} (Bot)`;
-            s.disconnected = false;
-            s.droppedToBot = true; // they get the seat back as soon as they reconnect
-            clearTimeout(app.net.seatReservationTimers.get(s.peerId));
-            app.net.seatReservationTimers.delete(s.peerId);
-          }
-        });
+        // A player who is still reconnecting keeps their seat; the game waits on their turn.
         const cfg = app.roomSeats.map((s, idx) => s ? {
-          active: true, name: s.name, type: s.type, peerId: s.peerId
+          active: true, name: s.name, type: s.type, peerId: s.peerId, disconnected: !!s.disconnected
         } : { active: false, name: COLORS[idx].name, type: 'bot', peerId: null });
 
         app.game = createGameState(app.selectedGame, cfg);
@@ -3248,6 +3270,8 @@
           app.game.players[seatIdx].type = 'human';
           app.game.players[seatIdx].name = baseName;
           app.game.players[seatIdx].peerId = peerId;
+          app.game.players[seatIdx].disconnected = false;
+          if (app.game.turn === seatIdx && app.game.phase === 'ROLL') app.game.lastMessage = `${baseName} is back — your turn to roll!`;
           addChatLog(`🔄 ${baseName} reconnected!`);
           syncAndRefresh();
           scheduleAITurnIfNeeded(); // cancels a pending bot action for them
@@ -3358,6 +3382,19 @@
         }
       }
 
+      function endMatchBecauseSomeoneLeft(name) {
+        if (!app.game || app.game.phase === 'OVER') return;
+        clearTimeout(app.aiTimer);
+        app.isAnimating = false;
+        app.game.phase = 'OVER';
+        app.game.validMoves = [];
+        app.game.endedReason = `${name} left the game.`;
+        app.game.lastMessage = `🚪 ${name} left — match over.`;
+        addChatLog(`🚪 ${name} left the game — match over.`);
+        syncAndRefresh();
+        showVictoryModal();
+      }
+
       function handleGuestDisconnected(peerId, intentional) {
         if (app.mode !== 'online' || !app.isHost) return;
         closePeerMedia(peerId);
@@ -3371,15 +3408,23 @@
         const name = seat.name;
         const inMatch = app.view === 'game' && app.game && app.game.players[seatIdx];
 
-        if (inMatch) {
-          // A bot plays for them; if they come back (not intentional) they get the seat back.
-          app.roomSeats[seatIdx] = { ...seat, type: 'bot', name: `${name} (Bot)`, humanName: name, droppedToBot: !intentional, inCall: false, camOn: false };
-          app.game.players[seatIdx].type = 'bot';
-          app.game.players[seatIdx].name = `${name} (Bot)`;
-          addChatLog(intentional ? `👋 ${name} left — AI Bot took over.` : `⚠️ ${name} lost connection — AI Bot is playing until they return.`);
+        if (inMatch && !intentional) {
+          // Connection dropped: keep their seat and WAIT. Nobody plays for them;
+          // when their turn comes the game pauses until they reconnect.
+          // (The host can still choose "Let a bot play" if they never come back.)
+          app.roomSeats[seatIdx] = { ...seat, disconnected: true, inCall: false, camOn: false };
+          app.game.players[seatIdx].disconnected = true;
+          addChatLog(`📡 ${name} lost connection — waiting for them to come back.`);
           broadcastLobbySync();
           syncAndRefresh();
-          scheduleAITurnIfNeeded();
+          return;
+        }
+
+        if (inMatch && intentional) {
+          // A player pressed Exit: the match is over for everyone.
+          app.roomSeats[seatIdx] = null;
+          endMatchBecauseSomeoneLeft(name);
+          broadcastLobbySync();
           return;
         }
 
@@ -3391,22 +3436,11 @@
           return;
         }
 
-        // Lobby: keep the seat for 60 s so a phone that slept or switched network can come back.
+        // Lobby: keep the seat until they come back. The host can press Remove to free it.
         app.roomSeats[seatIdx] = { ...seat, disconnected: true, inCall: false, camOn: false };
         renderLobbySeats();
         broadcastLobbySync();
-        showToast(`${name} lost connection. Seat kept for 60 seconds.`, 'warn');
-        clearTimeout(app.net.seatReservationTimers.get(peerId));
-        app.net.seatReservationTimers.set(peerId, setTimeout(() => {
-          app.net.seatReservationTimers.delete(peerId);
-          const idx = app.roomSeats.findIndex((s) => s && s.peerId === peerId && s.disconnected);
-          if (idx !== -1 && !app.game) {
-            app.roomSeats[idx] = null;
-            renderLobbySeats();
-            broadcastLobbySync();
-            showToast(`${name}'s seat was released.`, 'info');
-          }
-        }, 60000));
+        showToast(`${name} lost connection. Their seat is kept until they come back.`, 'warn');
       }
 
       // -----------------------------------------------------------------------
@@ -3630,11 +3664,27 @@
         }
         else if (data.type === 'ROOM_CLOSED') {
           try { sessionStorage.removeItem(GUEST_ROOM_KEY); } catch (e) {}
+          const hostSeat = app.roomSeats.find((st) => st && st.peerId === fromId);
+          const hostName = (hostSeat && hostSeat.name) || 'The host';
+          const wasPlaying = app.view === 'game' && app.game && app.game.phase !== 'OVER';
           cleanupNetwork();
-          app.game = null;
           app.mode = 'offline';
-          showHomeCards();
-          showToast('The host closed the room.', 'warn');
+          if (wasPlaying) {
+            clearTimeout(app.aiTimer);
+            app.isAnimating = false;
+            app.game.phase = 'OVER';
+            app.game.validMoves = [];
+            app.game.endedReason = `${hostName} left the game.`;
+            app.game.lastMessage = `🚪 ${hostName} left — match over.`;
+            addChatLog(`🚪 ${hostName} left the game — match over.`);
+            updateGameUI();
+            renderTokens(false);
+            showVictoryModal();
+          } else {
+            app.game = null;
+            showHomeCards();
+            showToast(`${hostName} closed the room.`, 'warn');
+          }
         }
       }
 
@@ -4543,6 +4593,26 @@
           });
         });
 
+        on('btn-bot-takeover', 'click', () => {
+          if (!app.isHost || !app.game) return;
+          const idx = app.game.turn;
+          const p = app.game.players[idx];
+          const seat = app.roomSeats[idx];
+          if (!p || !p.disconnected) return;
+          openConfirmModal('Let a bot play?', `A bot will play for ${p.name}. If they reconnect later, they get their seat back.`, () => {
+            if (!app.game || !app.game.players[idx] || !app.game.players[idx].disconnected) return;
+            const name = p.name;
+            app.game.players[idx].type = 'bot';
+            app.game.players[idx].name = `${name} (Bot)`;
+            app.game.players[idx].disconnected = false;
+            if (seat) app.roomSeats[idx] = { ...seat, type: 'bot', name: `${name} (Bot)`, humanName: name, droppedToBot: true, disconnected: false };
+            addChatLog(`🤖 Host let a bot play for ${name} until they come back.`);
+            broadcastLobbySync();
+            syncAndRefresh();
+            scheduleAITurnIfNeeded();
+          });
+        });
+
         on('btn-toggle-sfx', 'click', () => {
           app.sfxEnabled = !app.sfxEnabled;
           const btn = $('btn-toggle-sfx');
@@ -4551,7 +4621,10 @@
         });
 
         on('btn-exit-game', 'click', () => {
-          openConfirmModal('Leave Match?', 'Are you sure you want to exit to the main menu?', () => {
+          const online = app.mode === 'online' && app.game && app.game.phase !== 'OVER';
+          openConfirmModal('Leave Match?', online
+            ? 'If you exit, the match ends for everyone. Exit to the main menu?'
+            : 'Are you sure you want to exit to the main menu?', () => {
             leaveRoomIntentionally();
             showHomeCards();
           });
