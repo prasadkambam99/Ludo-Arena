@@ -1086,9 +1086,23 @@
         { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
         { urls: 'stun:stun.cloudflare.com:3478' }
       ];
-      const CUSTOM_TURN_SERVERS = Array.isArray(window.BOARD_ARENA_TURN_SERVERS)
-        ? window.BOARD_ARENA_TURN_SERVERS.filter((server) => server && server.urls)
-        : [];
+      // ExpressTURN free relay (1 TB/month). Passes video/voice along when two
+      // networks block a direct connection (Jio, Airtel, strict Wi-Fi).
+      // To change it: copy the new Username/Password from expressturn.com → Dashboard.
+      const EXPRESSTURN_SERVER = {
+        urls: [
+          'turn:free.expressturn.com:3478?transport=udp',
+          'turn:free.expressturn.com:3478?transport=tcp'
+        ],
+        username: '000000002111446280',
+        credential: '3irSYnCiubj46+tkDxxAeTOn+gk='
+      };
+      const CUSTOM_TURN_SERVERS = [
+        EXPRESSTURN_SERVER,
+        ...(Array.isArray(window.BOARD_ARENA_TURN_SERVERS)
+          ? window.BOARD_ARENA_TURN_SERVERS.filter((server) => server && server.urls)
+          : [])
+      ];
 
       // Per-TAB id (sessionStorage survives a refresh but is not shared between
       // tabs), so two tabs in one browser are two different players and a
@@ -3900,6 +3914,10 @@
         return servers;
       }
 
+      function hasTurnRelay() {
+        return (app.media.iceServers || []).some((sv) => [].concat(sv.urls || []).some((u) => /^turns?:/i.test(String(u))));
+      }
+
       function sendRtc(toPeerId, payload) {
         if (app.mode !== 'online' || !toPeerId) return;
         relaySend(toPeerId, { type: 'RTC', ...payload });
@@ -3945,6 +3963,7 @@
           if (!entry.remoteStream.getTracks().includes(track)) entry.remoteStream.addTrack(track);
           app.media.remoteStreams.set(peerId, entry.remoteStream);
           attachStreamToTile(peerId, entry.remoteStream, false);
+          if (pc.connectionState !== 'connected') setTileStatus(peerId, 'Connecting video...');
           if (track.kind === 'audio') startVoiceActivityDetector(peerId, entry.remoteStream);
           if (app.view === 'game') applyMeetingLayout(app.media.layout);
         };
@@ -3965,6 +3984,18 @@
         pc.onconnectionstatechange = () => {
           if (app.media.pcs.get(peerId) !== entry) return;
           const st = pc.connectionState;
+          if (st === 'connected') setTileStatus(peerId, null);
+          else if (st === 'connecting' || st === 'new') setTileStatus(peerId, 'Connecting video...');
+          else if (st === 'disconnected') setTileStatus(peerId, 'Video reconnecting...');
+          else if (st === 'failed') {
+            entry.failures = (entry.failures || 0) + 1;
+            setTileStatus(peerId, hasTurnRelay()
+              ? 'Video connection failed — retrying...'
+              : '⚠️ Your two networks block direct video. A free TURN relay fixes this (see setup).');
+            if (!hasTurnRelay() && entry.failures === 1) {
+              showToast('Video/voice could not connect between your networks. The game still works. To fix video, add a free TURN relay (Metered Open Relay).', 'warn');
+            }
+          }
           if (st === 'connected') {
             clearTimeout(entry.watchdog);
             entry.restarts = 0;
@@ -4297,6 +4328,15 @@
         if (app.view === 'game') applyMeetingLayout(app.media.layout);
       }
 
+      function setTileStatus(peerId, text) {
+        const tile = document.querySelector(`#shared-video-grid .video-tile[data-peer-id="${CSS.escape(peerId)}"]`);
+        if (!tile) return;
+        const el = tile.querySelector('.tile-status');
+        if (!el) return;
+        el.textContent = text || '';
+        el.classList.toggle('hidden', !text);
+      }
+
       function attachStreamToTile(peerId, stream, isLocal) {
         const grid = $('shared-video-grid');
         if (!grid || !peerId) return;
@@ -4324,7 +4364,16 @@
               <span class="tile-mic-badge hidden px-1.5 py-0.5 rounded-md bg-red-600/90 text-[10px] text-white">🔇</span>
             </div>
             <span class="tile-turn-badge hidden absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[9px] font-extrabold uppercase">Turn</span>
+            <div class="tile-status hidden absolute inset-x-2 top-1/2 -translate-y-1/2 text-center text-[11px] font-semibold text-slate-200 bg-slate-950/80 rounded-lg px-2 py-1.5 pointer-events-none"></div>
+            <button type="button" class="tile-sound-btn hidden absolute top-1.5 left-1.5 px-2 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-bold cursor-pointer">🔊 Tap for sound</button>
           `;
+          const soundBtn = tile.querySelector('.tile-sound-btn');
+          soundBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const v = tile.querySelector('video');
+            v.muted = app.media.deafened;
+            v.play().then(() => soundBtn.classList.add('hidden')).catch(() => {});
+          });
           tile.addEventListener('click', () => {
             if (app.view === 'game') {
               app.media.spotlightPeerId = peerId;
@@ -4336,9 +4385,20 @@
 
         const video = tile.querySelector('video');
         if (video) {
+          // Re-attach when a new track (audio, then video) is added, so every
+          // browser (Safari too) starts showing it.
+          if (video.srcObject === stream) video.srcObject = null;
           video.srcObject = stream;
           video.muted = isLocal ? true : app.media.deafened;
-          video.play().catch(() => {});
+          video.play().catch(() => {
+            if (isLocal) return;
+            // Browser blocked playing sound without a tap: show the picture muted
+            // and offer a button to turn the sound on.
+            video.muted = true;
+            video.play().catch(() => {});
+            const btn = tile.querySelector('.tile-sound-btn');
+            if (btn) btn.classList.remove('hidden');
+          });
         }
 
         refreshVideoTilesMeta();
